@@ -1,0 +1,162 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<title>训练中心样式图</title>
+<link rel="stylesheet" href="../mock.css">
+</head>
+<body>
+<header class="nav">
+  <div class="nav-inner">
+    <a class="brand"><span class="brand-mark">竞</span><span>竞赛<small>校园赛事平台</small></span></a>
+    <nav class="nav-links">
+      <a href="#">首页</a>
+      <a href="#">竞赛中心</a>
+      <a href="#">题库</a>
+      <a class="active" href="#">训练</a>
+      <a href="#">排行榜</a>
+      <a href="#">个人中心</a>
+    </nav>
+    <div class="nav-right">
+      <div class="nav-search"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg>搜索比赛、题目</div>
+      <button class="icon-btn"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M6 8a6 6 0 0 1 12 0c0 7 3 9 3 9H3s3-2 3-9"/><path d="M10.3 21a1.94 1.94 0 0 0 3.4 0"/></svg><span class="red-dot"></span></button>
+      <div class="user-chip"><div class="avatar">林</div><div class="user-meta"><b>林知远</b><span>上海交通大学</span></div></div>
+    </div>
+  </div>
+</header>
+
+<main class="page">
+  <div class="page-head">
+    <div>
+      <div class="eyebrow"><span class="dot"></span> 训练中心</div>
+      <h1>把弱项，练成得分点。</h1>
+      <p>按专题计划完成训练任务，进度会自动同步到工作台。一期训练不涉及 AI 点评。</p>
+    </div>
+    <div class="page-head-side"><a class="btn btn-ghost">生成本周复盘</a><a class="btn btn-primary">继续训练</a></div>
+  </div>
+
+  <div class="tabs">
+    <a class="active" href="#">图论 · 最短路 <span class="count">3 / 5</span></a>
+    <a href="#">动态规划 · 背包 <span class="count">2 / 4</span></a>
+    <a href="#">数据结构 · 并查集 <span class="count">0 / 3</span></a>
+  </div>
+
+  <section class="panel panel-pad" style="margin-bottom:18px;display:flex;align-items:center;gap:16px">
+    <div style="flex:1">
+      <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:8px">
+        <b style="font-size:13px">本周训练进度</b><span class="tiny faint">周一 – 周日 · 目标 5 题</span>
+      </div>
+      <div class="progress" style="height:8px"><i style="width:60%"></i></div>
+      <div class="tiny faint" style="margin-top:8px">已完成 3 题，还差 2 题完成本周目标；预计需要 90 分钟。</div>
+    </div>
+    <div style="display:flex;gap:6px">
+      <span class="tag tag-green" style="height:34px;padding:0 10px">一 ✓</span>
+      <span class="tag tag-green" style="height:34px;padding:0 10px">二 ✓</span>
+      <span class="tag tag-green" style="height:34px;padding:0 10px">三 ✓</span>
+      <span class="tag" style="height:34px;padding:0 10px">四</span>
+      <span class="tag" style="height:34px;padding:0 10px">五</span>
+      <span class="tag" style="height:34px;padding:0 10px">六</span>
+      <span class="tag" style="height:34px;padding:0 10px">日</span>
+    </div>
+  </section>
+
+  <div class="grid-main-wide">
+    <section class="panel" style="overflow:hidden">
+      <div class="panel-head" style="padding:16px 16px 12px"><h2>图论 · 最短路专题</h2><span class="tag tag-blue">进行中</span></div>
+      <table class="table">
+        <thead><tr><th style="width:38px"></th><th>任务</th><th style="width:170px">标签</th><th style="width:70px">难度</th><th style="width:86px">状态</th><th style="width:88px"></th></tr></thead>
+        <tbody>
+          <tr>
+            <td><span class="solved">✓</span></td>
+            <td class="title">Dijkstra 单源最短路<small>#1016 · 堆优化模板</small></td>
+            <td><div class="tags"><span class="tag">图论</span><span class="tag">最短路</span></div></td>
+            <td><span class="tag tag-amber">中等</span></td>
+            <td><span class="chip chip-green">已通过</span></td>
+            <td><a class="btn btn-ghost btn-sm" style="width:100%">查看题解</a></td>
+          </tr>
+          <tr>
+            <td><span class="solved">✓</span></td>
+            <td class="title">Floyd 多源最短路<small>#1021 · 三重循环</small></td>
+            <td><div class="tags"><span class="tag">图论</span><span class="tag">最短路</span></div></td>
+            <td><span class="tag tag-green">简单</span></td>
+            <td><span class="chip chip-green">已通过</span></td>
+            <td><a class="btn btn-ghost btn-sm" style="width:100%">查看题解</a></td>
+          </tr>
+          <tr>
+            <td><span class="solved">✓</span></td>
+            <td class="title">负环判定<small>#1033 · Bellman-Ford</small></td>
+            <td><div class="tags"><span class="tag">图论</span><span class="tag">负环</span></div></td>
+            <td><span class="tag tag-amber">中等</span></td>
+            <td><span class="chip chip-green">已通过</span></td>
+            <td><a class="btn btn-ghost btn-sm" style="width:100%">查看题解</a></td>
+          </tr>
+          <tr style="background:var(--blue-50)">
+            <td><span class="unsolved"></span></td>
+            <td class="title">最短路计数<small>#1048 · Dijkstra + 计数</small></td>
+            <td><div class="tags"><span class="tag">图论</span><span class="tag">计数</span></div></td>
+            <td><span class="tag tag-amber">中等</span></td>
+            <td><span class="chip chip-blue">下一题</span></td>
+            <td><a class="btn btn-primary btn-sm" style="width:100%">继续做题</a></td>
+          </tr>
+          <tr>
+            <td><span class="unsolved"></span></td>
+            <td class="title">分层图最短路<small>#1055 · 状态压缩</small></td>
+            <td><div class="tags"><span class="tag">图论</span><span class="tag">分层图</span></div></td>
+            <td><span class="tag tag-rose">困难</span></td>
+            <td><span class="chip chip-slate">未开始</span></td>
+            <td><a class="btn btn-ghost btn-sm" style="width:100%">开始</a></td>
+          </tr>
+        </tbody>
+      </table>
+      <div class="pager" style="border-top:1px solid var(--line)"><span>计划完成度 = 已通过题目数 / 计划任务数</span><span class="faint">3 / 5 · 60%</span></div>
+    </section>
+
+    <aside class="stack">
+      <section class="panel panel-pad">
+        <div class="panel-head"><h2>弱项分析</h2><span class="tiny faint">近 30 天</span></div>
+        <div class="progress-row">
+          <div class="progress-top"><span>图论 · 最短路</span><b>62%</b></div>
+          <div class="progress"><i style="width:62%"></i></div>
+        </div>
+        <div class="progress-row">
+          <div class="progress-top"><span>动态规划 · 背包</span><b>48%</b></div>
+          <div class="progress"><i class="amber" style="width:48%"></i></div>
+        </div>
+        <div class="progress-row">
+          <div class="progress-top"><span>数据结构 · 并查集</span><b>35%</b></div>
+          <div class="progress"><i class="amber" style="width:35%"></i></div>
+        </div>
+        <button class="btn btn-soft btn-sm" style="width:100%;margin-top:12px">针对性训练</button>
+      </section>
+
+      <section class="panel panel-pad">
+        <div class="panel-head"><h2>本周复盘</h2><span class="tag tag-blue">周报</span></div>
+        <div class="mini-list" style="margin-top:0">
+          <div><span>完成题数</span><b>3 / 5</b></div>
+          <div><span>总提交次数</span><b>11 次</b></div>
+          <div><span>首次通过率</span><b>55%</b></div>
+          <div><span>平均用时</span><b>28 分钟</b></div>
+        </div>
+        <div class="divider"></div>
+        <div class="tiny" style="color:var(--muted);line-height:1.8">复盘建议：优先完成「最短路计数」，再回顾负环判定的边界条件。本期为规则化建议，不接入 AI 模型。</div>
+      </section>
+
+      <section class="panel panel-pad">
+        <div class="panel-head"><h2>其他训练路线</h2></div>
+        <div class="rec-row" style="padding-top:0">
+          <span class="rec-badge">DP</span>
+          <div class="grow"><b>动态规划 · 背包</b><span>4 个任务 · 已完成 2</span></div>
+          <a class="btn btn-ghost btn-sm">切换</a>
+        </div>
+        <div class="rec-row" style="padding-bottom:0">
+          <span class="rec-badge" style="background:linear-gradient(140deg,#ecfdf5,#d1fae5);color:#047857">DS</span>
+          <div class="grow"><b>数据结构 · 并查集</b><span>3 个任务 · 未开始</span></div>
+          <a class="btn btn-ghost btn-sm">切换</a>
+        </div>
+      </section>
+    </aside>
+  </div>
+</main>
+<footer class="foot">竞赛平台 · 训练中心 · 进度由提交结果自动计算</footer>
+</body>
+</html>

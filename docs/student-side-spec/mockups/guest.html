@@ -1,0 +1,145 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<title>游客首页样式图</title>
+<link rel="stylesheet" href="../mock.css">
+<style>
+  .guest-login { display: flex; align-items: center; gap: 8px; }
+</style>
+</head>
+<body>
+<header class="nav">
+  <div class="nav-inner">
+    <a class="brand"><span class="brand-mark">竞</span><span>竞赛<small>校园赛事平台</small></span></a>
+    <nav class="nav-links">
+      <a class="active" href="#">首页</a>
+      <a href="#">竞赛中心</a>
+      <a href="#">题库</a>
+      <a href="#">训练</a>
+      <a href="#">排行榜</a>
+    </nav>
+    <div class="nav-right guest-login">
+      <a class="btn btn-ghost">登录</a>
+      <a class="btn btn-primary">注册</a>
+    </div>
+  </div>
+</header>
+
+<section class="hero-wrap">
+  <div class="hero">
+    <div>
+      <div class="eyebrow"><span class="dot"></span> 竞赛平台 · 一期</div>
+      <h1>在校园里，<br>打一场<em>真正的比赛</em>。</h1>
+      <p>从课程赛到校际联赛，报名、组队、参赛、复盘都在一个地方完成。无需注册也可以先看看正在进行的比赛。</p>
+      <div class="hero-actions">
+        <a class="btn btn-primary btn-lg">浏览赛事 <span style="font-size:15px">→</span></a>
+        <a class="btn btn-ghost btn-lg">登录 / 注册</a>
+      </div>
+      <div class="hero-meta">
+        <span>本周 <b>5</b> 场比赛</span><span>·</span>
+        <span><b>1,284</b> 名同学参与</span><span>·</span>
+        <span>支持个人赛与团队赛</span>
+      </div>
+    </div>
+
+    <div class="hero-card">
+      <div class="hero-card-top">
+        <span class="chip chip-green"><span class="dot"></span> 进行中</span>
+        <span class="mono faint" style="font-size:11px">剩余 01:46:59</span>
+      </div>
+      <div class="hero-card-title">星轨杯 · 校内算法挑战赛</div>
+      <div class="hero-card-sub">官方举办 · 个人赛 · 5 道题 · 3 小时</div>
+      <div class="hero-card-stats">
+        <div><span>参赛人数</span><b>128</b></div>
+        <div><span>总提交</span><b>437</b></div>
+        <div><span>当前榜一</span><b>林同学</b></div>
+      </div>
+      <div class="hero-card-foot">
+        <div class="mini-avatars"><span>林</span><span>陈</span><span>周</span><span>吴</span><span>+124</span></div>
+        <a class="btn btn-soft btn-sm">查看赛场 →</a>
+      </div>
+    </div>
+  </div>
+</section>
+
+<main class="page">
+  <div class="section-head">
+    <div>
+      <h2>正在报名</h2>
+      <p>游客可查看赛事信息，报名与组队需要登录。</p>
+    </div>
+    <a>查看全部赛事 →</a>
+  </div>
+
+  <div class="grid-3">
+    <article class="ccard">
+      <div class="ccard-cover cover-a">
+        <div class="ccard-badges"><span class="tag">官方举办</span><span class="tag">个人赛</span></div>
+        <div class="ccard-state"><span class="chip chip-green"><span class="dot"></span> 报名中</span></div>
+      </div>
+      <div class="ccard-body">
+        <h3>星轨杯 · 校内算法挑战赛</h3>
+        <p class="ccard-sub">面向全校在读学生的个人算法赛，支持 C 语言。</p>
+        <div class="ccard-meta"><span>报名截止 12月8日 23:59</span><span class="mono">128 / 200</span></div>
+        <div class="ccard-foot">
+          <span class="tag tag-amber">需审核</span>
+          <button class="btn btn-primary btn-sm">登录后报名</button>
+        </div>
+      </div>
+    </article>
+
+    <article class="ccard">
+      <div class="ccard-cover cover-b">
+        <div class="ccard-badges"><span class="tag">官方举办</span><span class="tag">团队赛</span></div>
+        <div class="ccard-state"><span class="chip chip-green"><span class="dot"></span> 报名中</span></div>
+      </div>
+      <div class="ccard-body">
+        <h3>华东高校联赛 · 预选赛</h3>
+        <p class="ccard-sub">3 人一队，校内选拔后代表学校出战。</p>
+        <div class="ccard-meta"><span>报名截止 12月10日 18:00</span><span class="mono">36 / 60 队</span></div>
+        <div class="ccard-foot">
+          <span class="tag tag-blue">直接报名</span>
+          <button class="btn btn-ghost btn-sm" style="color:var(--blue-700);border-color:#bfdbfe;background:var(--blue-50)">查看详情</button>
+        </div>
+      </div>
+    </article>
+
+    <article class="ccard">
+      <div class="ccard-cover cover-c">
+        <div class="ccard-badges"><span class="tag">老师自办</span><span class="tag">个人赛</span></div>
+        <div class="ccard-state"><span class="chip chip-blue">即将开始</span></div>
+      </div>
+      <div class="ccard-body">
+        <h3>数据结构 · 期中模拟</h3>
+        <p class="ccard-sub">计算机学院《数据结构》课程赛，仅限本班学生。</p>
+        <div class="ccard-meta"><span>开赛 12月12日 14:00</span><span class="mono">42 / 120</span></div>
+        <div class="ccard-foot">
+          <span class="tag tag-amber">需审核</span>
+          <button class="btn btn-ghost btn-sm">查看详情</button>
+        </div>
+      </div>
+    </article>
+  </div>
+
+  <div class="section-head">
+    <div>
+      <h2>本周赛事日历</h2>
+      <p>登录后可将比赛加入我的赛程，接收开赛提醒。</p>
+    </div>
+  </div>
+  <section class="panel panel-pad" style="display:flex;align-items:center;justify-content:space-between;gap:20px">
+    <div style="display:flex;gap:14px;align-items:center">
+      <span class="tag tag-blue tag-lg">12月3日 周三</span>
+      <div><b style="font-size:13px">星轨杯 · 校内算法挑战赛</b><div class="tiny faint" style="margin-top:2px">15:54 – 18:54 · 个人赛 · 128 人</div></div>
+    </div>
+    <div style="display:flex;gap:8px;align-items:center">
+      <span class="chip chip-green">进行中</span>
+      <a class="btn btn-soft btn-sm">查看赛场</a>
+    </div>
+  </section>
+</main>
+
+<footer class="foot">竞赛平台 · 一期演示环境 · 页面数据为演示内容，不产生真实成绩</footer>
+</body>
+</html>

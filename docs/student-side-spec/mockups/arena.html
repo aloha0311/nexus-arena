@@ -1,0 +1,138 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<title>赛场样式图</title>
+<link rel="stylesheet" href="../mock.css">
+</head>
+<body class="arena-body" style="min-height:0">
+<header class="arena-top">
+  <a class="brand" style="font-size:16px"><span class="brand-mark" style="width:30px;height:30px;font-size:14px">竞</span><span>竞赛</span></a>
+  <div class="arena-title">
+    华东高校联赛 · 预选赛
+    <span class="tag tag-blue">团队赛</span>
+    <span class="tag tag-green">C 语言</span>
+  </div>
+  <div class="arena-metrics">
+    <div><span>剩余时间</span><b class="mono rose">01:12:48</b></div>
+    <div><span>当前排名</span><b>#12 / 86</b></div>
+  </div>
+  <div class="arena-actions">
+    <button class="btn btn-ghost btn-sm">榜单</button>
+    <button class="btn btn-ghost btn-sm">公告 <span class="tag tag-rose" style="height:16px;padding:0 5px;margin-left:2px">2</span></button>
+    <span class="tag tag-slate" style="height:28px">AI 已禁用</span>
+  </div>
+</header>
+<div class="ticker">
+  <b>赛事公告</b>
+  <span>比赛结束前 30 分钟封榜；请使用 C 语言提交，禁止使用生成式 AI 工具。</span>
+</div>
+
+<main class="arena-grid">
+  <aside class="arena-problems">
+    <div class="arena-problems-head">题目列表 <span>6 题 · 600 分</span></div>
+    <div class="prob-item">
+      <span class="prob-state ok"></span>
+      <div class="grow"><b>A. 两数之和</b><span>通过 · 12:34</span></div>
+      <span class="pts">100</span>
+    </div>
+    <div class="prob-item active">
+      <span class="prob-state try"></span>
+      <div class="grow"><b>B. 区间合并</b><span>尝试中 · 2 次提交</span></div>
+      <span class="pts">100</span>
+    </div>
+    <div class="prob-item">
+      <span class="prob-state"></span>
+      <div class="grow"><b>C. 单源最短路</b><span>未开始</span></div>
+      <span class="pts">100</span>
+    </div>
+    <div class="prob-item">
+      <span class="prob-state"></span>
+      <div class="grow"><b>D. 并查集</b><span>未开始</span></div>
+      <span class="pts">100</span>
+    </div>
+    <div class="prob-item">
+      <span class="prob-state"></span>
+      <div class="grow"><b>E. 背包问题</b><span>未开始</span></div>
+      <span class="pts">100</span>
+    </div>
+    <div class="prob-item">
+      <span class="prob-state"></span>
+      <div class="grow"><b>F. 树的直径</b><span>未开始</span></div>
+      <span class="pts">100</span>
+    </div>
+    <div class="arena-summary"><span>已通过 1 / 6</span><span>罚时 34 分钟</span></div>
+  </aside>
+
+  <section class="arena-statement">
+    <div class="statement-head">
+      <h1>B. 区间合并</h1>
+      <div class="limits"><span>时间限制 1000 ms</span><span>内存限制 256 MB</span><span>输入文件 stdin</span></div>
+    </div>
+    <div class="statement-body">
+      <p>给定数轴上的 <b>n</b> 个闭区间 [l<sub>i</sub>, r<sub>i</sub>]，请将所有有交集的区间合并，输出合并后不相交区间的个数。</p>
+      <p>两个区间若有公共点则视为有交集；合并后的区间按左端点升序输出。</p>
+      <div class="sample">
+        <div class="sample-box"><span>输入</span><pre>5
+1 3
+2 6
+8 10
+9 12
+15 18</pre></div>
+        <div class="sample-box"><span>输出</span><pre>3
+1 6
+8 12
+15 18</pre></div>
+      </div>
+      <div class="statement-hint">
+        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="#2563eb" stroke-width="2" style="flex-shrink:0;margin-top:1px"><circle cx="12" cy="12" r="10"/><line x1="12" y1="16" x2="12" y2="12"/><line x1="12" y1="8" x2="12.01" y2="8"/></svg>
+        <span>提示：先按左端点排序，再依次比较当前区间与上一个合并区间。本题仅支持 C 语言提交。</span>
+      </div>
+    </div>
+  </section>
+
+  <div class="stack" style="gap:0">
+    <section class="arena-editor-wrap">
+      <div class="editor-bar">
+        <div class="lang">
+          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="16 18 22 12 16 6"/><polyline points="8 6 2 12 8 18"/></svg>
+          <span class="select" style="height:28px;padding:0 26px 0 9px;background:#f8fafc">C (GCC 9.2)</span>
+        </div>
+        <div class="actions">
+          <button class="btn btn-ghost btn-sm">运行样例</button>
+          <button class="btn btn-primary btn-sm">提交评测</button>
+        </div>
+      </div>
+      <div class="editor">
+        <div><span class="ln">1</span><span class="cm">// B. 区间合并</span></div>
+        <div><span class="ln">2</span><span class="kw">#include</span> <span class="str">&lt;stdio.h&gt;</span></div>
+        <div><span class="ln">3</span><span class="kw">#include</span> <span class="str">&lt;stdlib.h&gt;</span></div>
+        <div><span class="ln">4</span>&nbsp;</div>
+        <div><span class="ln">5</span><span class="kw">typedef struct</span> { <span class="type">int</span> l, r; } Seg;</div>
+        <div><span class="ln">6</span>&nbsp;</div>
+        <div><span class="ln">7</span><span class="type">int</span> <span class="fn">cmp</span>(<span class="kw">const void</span> *a, <span class="kw">const void</span> *b) {</div>
+        <div><span class="ln">8</span>&nbsp;&nbsp;<span class="kw">return</span> ((Seg *)a)-&gt;l - ((Seg *)b)-&gt;l;</div>
+        <div><span class="ln">9</span>}</div>
+        <div><span class="ln">10</span>&nbsp;</div>
+        <div><span class="ln">11</span><span class="type">int</span> <span class="fn">main</span>(<span class="type">void</span>) {</div>
+        <div><span class="ln">12</span>&nbsp;&nbsp;<span class="type">int</span> n; scanf(<span class="str">"%d"</span>, &amp;n);</div>
+        <div><span class="ln">13</span>&nbsp;&nbsp;Seg a[<span class="num">100005</span>];</div>
+        <div><span class="ln">14</span>&nbsp;&nbsp;<span class="kw">for</span> (<span class="type">int</span> i = <span class="num">0</span>; i &lt; n; i++)</div>
+        <div><span class="ln">15</span>&nbsp;&nbsp;&nbsp;&nbsp;scanf(<span class="str">"%d%d"</span>, &amp;a[i].l, &amp;a[i].r);</div>
+        <div><span class="ln">16</span>&nbsp;&nbsp;qsort(a, n, <span class="kw">sizeof</span>(Seg), cmp);</div>
+        <div><span class="ln">17</span>&nbsp;&nbsp;<span class="cm">// TODO: 合并并输出结果</span></div>
+        <div><span class="ln">18</span>&nbsp;&nbsp;<span class="kw">return</span> <span class="num">0</span>;</div>
+        <div><span class="ln">19</span>}</div>
+      </div>
+      <div class="editor-foot"><span>草稿已自动保存 · 上次保存于 18:41</span><span class="ok">样例运行通过 (2/2)</span></div>
+    </section>
+    <div class="submission-mini">
+      <span>最近提交 · B. 区间合并</span>
+      <span>答案错误 · 4 / 10 通过 · 12:48</span>
+      <a style="color:var(--blue-700);font-weight:600">查看记录</a>
+    </div>
+  </div>
+</main>
+<footer class="foot" style="background:transparent;border:0">竞赛平台 · 在线赛场 · 演示环境，判题结果为模拟</footer>
+</body>
+</html>

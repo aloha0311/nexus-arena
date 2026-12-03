@@ -1,0 +1,167 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<title>竞赛详情样式图</title>
+<link rel="stylesheet" href="../mock.css">
+</head>
+<body>
+<header class="nav">
+  <div class="nav-inner">
+    <a class="brand"><span class="brand-mark">竞</span><span>竞赛<small>校园赛事平台</small></span></a>
+    <nav class="nav-links">
+      <a href="#">首页</a>
+      <a class="active" href="#">竞赛中心</a>
+      <a href="#">题库</a>
+      <a href="#">训练</a>
+      <a href="#">排行榜</a>
+      <a href="#">个人中心</a>
+    </nav>
+    <div class="nav-right">
+      <div class="nav-search">
+        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg>
+        搜索比赛、题目
+      </div>
+      <button class="icon-btn"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M6 8a6 6 0 0 1 12 0c0 7 3 9 3 9H3s3-2 3-9"/><path d="M10.3 21a1.94 1.94 0 0 0 3.4 0"/></svg><span class="red-dot"></span></button>
+      <div class="user-chip"><div class="avatar">林</div><div class="user-meta"><b>林知远</b><span>上海交通大学</span></div></div>
+    </div>
+  </div>
+</header>
+
+<main class="page">
+  <div class="crumb"><span>竞赛中心</span><span>/</span><span>团队赛</span><span>/</span><span style="color:var(--ink-2)">华东高校联赛 · 预选赛</span></div>
+
+  <div class="detail-head">
+    <div>
+      <div class="detail-badges">
+        <span class="tag tag-blue">官方举办</span>
+        <span class="tag">团队赛 · 3 人</span>
+        <span class="tag tag-amber">需审核</span>
+        <span class="tag tag-green">报名中</span>
+      </div>
+      <h1>华东高校联赛 · 预选赛</h1>
+      <p>面向华东地区高校在读学生的团队算法赛，校内预选前 5 名队伍晋级区域赛。</p>
+      <div class="detail-meta">
+        <span>报名截止 <b>12月10日 18:00</b></span>
+        <span>开赛 <b>12月14日 09:00</b></span>
+        <span><b>36 / 60</b> 支队伍</span>
+        <span>赛制 <b>ICPC · 按题数与罚时</b></span>
+      </div>
+    </div>
+    <div class="detail-head-side">
+      <div class="org">主办方<b>上海交通大学 计算机学院</b></div>
+      <div class="org" style="margin-top:10px">指导老师<b>王立群 教授</b></div>
+    </div>
+  </div>
+
+  <div class="tabs">
+    <a class="active" href="#">赛事概览</a>
+    <a href="#">题目列表 <span class="count">6</span></a>
+    <a href="#">排行榜</a>
+  </div>
+
+  <div class="grid-main">
+    <div class="stack">
+      <section class="panel panel-pad">
+        <div class="panel-head"><h2>赛事介绍</h2></div>
+        <p style="font-size:12.5px;color:var(--ink-2);line-height:1.9">
+          华东高校联赛预选赛由上海交通大学计算机学院主办，面向华东地区高校在读本科生与研究生。比赛采用 ICPC 赛制，3 人一队，6 道题，时长 4 小时。校内预选排名前 5 的队伍将代表学校参加区域赛。
+        </p>
+        <p style="font-size:12.5px;color:var(--ink-2);line-height:1.9;margin-top:10px">
+          一期仅支持 C 语言提交。报名需经指导老师审核，审核结果将通过站内消息通知队长。
+        </p>
+        <div style="display:flex;gap:8px;margin-top:14px;flex-wrap:wrap">
+          <span class="tag">C 语言</span><span class="tag">ICPC 赛制</span><span class="tag">校内选拔</span><span class="tag">提供补题</span>
+        </div>
+      </section>
+
+      <section class="panel panel-pad">
+        <div class="panel-head"><h2>赛程安排</h2></div>
+        <div class="timeline">
+          <div class="tl-item done"><b>报名开始</b><span>12月1日 10:00</span></div>
+          <div class="tl-item current"><b>报名与审核中</b><span>12月1日 – 12月10日 18:00 · 当前阶段</span></div>
+          <div class="tl-item"><b>审核截止</b><span>12月11日 18:00 · 未通过审核的队伍将释放名额</span></div>
+          <div class="tl-item"><b>比赛开始</b><span>12月14日 09:00 – 13:00</span></div>
+          <div class="tl-item"><b>榜单公布与补题</b><span>比赛结束后 30 分钟</span></div>
+        </div>
+      </section>
+
+      <section class="panel panel-pad">
+        <div class="panel-head"><h2>参赛规则</h2></div>
+        <div class="rule-list">
+          <div><span class="num">01</span><span>参赛者须为本校在读学生，报名时填写真实姓名、学号与学院。</span></div>
+          <div><span class="num">02</span><span>每队 3 人，设队长 1 名，由队长统一提交报名。</span></div>
+          <div><span class="num">03</span><span>报名截止前可撤回报名或调整队员，截止后锁定。</span></div>
+          <div><span class="num">04</span><span>比赛期间仅可使用 C 语言，禁止使用生成式 AI 工具。</span></div>
+          <div><span class="num">05</span><span>比赛结束前 30 分钟封榜，最终榜单以赛后公布为准。</span></div>
+          <div><span class="num">06</span><span>如发现作弊行为，取消全队成绩并通报学院。</span></div>
+        </div>
+      </section>
+
+      <section class="panel panel-pad">
+        <div class="panel-head"><h2>赛事公告</h2><a class="link">全部公告 →</a></div>
+        <div class="notice-list">
+          <div class="notice"><span class="date">12月3日</span><div><b>报名审核说明</b><span>审核一般在 24 小时内完成，请队长留意站内消息。</span></div></div>
+          <div class="notice"><span class="date">12月1日</span><div><b>比赛环境说明</b><span>比赛使用在线判题，编译器为 GCC 9.2，仅支持 C 语言。</span></div></div>
+        </div>
+      </section>
+    </div>
+
+    <aside class="stack">
+      <section class="panel panel-pad">
+        <div class="reg-status">
+          <span class="chip chip-amber"><span class="dot"></span> 待审核</span>
+          <span class="tiny faint">12月3日 18:20 提交</span>
+        </div>
+        <div class="steps">
+          <div class="step done">已提交</div>
+          <div class="step current">审核中</div>
+          <div class="step">已通过</div>
+        </div>
+        <div class="reg-note">审核结果将通过站内消息通知队长。通过后队伍将获得赛场权限，开赛前会收到提醒。</div>
+        <div class="kv">
+          <div><span>报名方式</span><b>需老师审核</b></div>
+          <div><span>参赛形式</span><b>团队赛 · 3 人</b></div>
+          <div><span>报名截止</span><b>12月10日 18:00</b></div>
+          <div><span>剩余名额</span><b>24 支队伍</b></div>
+          <div><span>报名人</span><b>林知远（队长）</b></div>
+        </div>
+        <div class="reg-actions">
+          <button class="btn btn-ghost">撤回报名</button>
+          <button class="btn btn-soft">查看审核说明</button>
+        </div>
+      </section>
+
+      <section class="panel panel-pad">
+        <div class="team-head">
+          <div class="team-name">
+            <span class="team-mark">NV</span>
+            <div><b>队伍 NOVA</b><span>3 / 3 人 · 已提交报名</span></div>
+          </div>
+          <span class="tag tag-blue">队长</span>
+        </div>
+        <div class="member-list">
+          <div class="member"><div class="avatar">林</div><div class="grow">林知远</div><span class="role">队长</span></div>
+          <div class="member"><div class="avatar" style="background:linear-gradient(140deg,#0e7490,#67e8f9)">陈</div><div class="grow">陈雨桐</div><span class="role">队员</span></div>
+          <div class="member"><div class="avatar" style="background:linear-gradient(140deg,#047857,#6ee7b7)">周</div><div class="grow">周子航</div><span class="role">队员</span></div>
+        </div>
+        <div class="invite"><span>队伍邀请码</span><b>NV-7K2Q</b><span class="link" style="color:var(--blue-700);font-weight:600">复制</span></div>
+        <div class="tiny faint" style="margin-top:10px">报名截止前，队长可移除队员或解散队伍；队员可自行退出。</div>
+      </section>
+
+      <section class="panel panel-pad">
+        <div class="panel-head"><h2>赛事奖励</h2></div>
+        <div class="kv">
+          <div><span>一等奖</span><b>区域赛资格 + 500 元</b></div>
+          <div><span>二等奖</span><b>区域赛资格 + 300 元</b></div>
+          <div><span>三等奖</span><b>获奖证书</b></div>
+        </div>
+        <div class="divider"></div>
+        <div class="tiny faint">奖励由主办学院提供，具体以赛事公告为准。</div>
+      </section>
+    </aside>
+  </div>
+</main>
+<footer class="foot">竞赛平台 · 赛事详情 · 报名状态与后台审核队列同步</footer>
+</body>
+</html>

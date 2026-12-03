@@ -1,0 +1,168 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<title>竞赛中心样式图</title>
+<link rel="stylesheet" href="../mock.css">
+</head>
+<body>
+<header class="nav">
+  <div class="nav-inner">
+    <a class="brand"><span class="brand-mark">竞</span><span>竞赛<small>校园赛事平台</small></span></a>
+    <nav class="nav-links">
+      <a href="#">首页</a>
+      <a class="active" href="#">竞赛中心</a>
+      <a href="#">题库</a>
+      <a href="#">训练</a>
+      <a href="#">排行榜</a>
+      <a href="#">个人中心</a>
+    </nav>
+    <div class="nav-right">
+      <div class="nav-search">
+        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg>
+        搜索比赛、题目
+      </div>
+      <button class="icon-btn"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M6 8a6 6 0 0 1 12 0c0 7 3 9 3 9H3s3-2 3-9"/><path d="M10.3 21a1.94 1.94 0 0 0 3.4 0"/></svg><span class="red-dot"></span></button>
+      <div class="user-chip"><div class="avatar">林</div><div class="user-meta"><b>林知远</b><span>上海交通大学</span></div></div>
+    </div>
+  </div>
+</header>
+
+<main class="page">
+  <div class="page-head">
+    <div>
+      <div class="eyebrow"><span class="dot"></span> 竞赛中心</div>
+      <h1>找到下一场比赛</h1>
+      <p>按赛事来源、赛制与报名方式筛选；我的赛程里会同步显示审核进度和开赛提醒。</p>
+    </div>
+    <div class="page-head-side"><a class="btn btn-ghost">训练计划</a><a class="btn btn-primary">模拟赛</a></div>
+  </div>
+
+  <div class="tabs">
+    <a class="active" href="#">发现赛事 <span class="count">12</span></a>
+    <a href="#">我的赛程 <span class="count">2</span></a>
+    <a href="#">模拟赛 <span class="count">4</span></a>
+    <a href="#">历史赛事 <span class="count">6</span></a>
+  </div>
+
+  <div class="filterbar">
+    <div class="searchbox">
+      <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg>
+      搜索赛事名称
+    </div>
+    <div class="select">全部来源</div>
+    <div class="select">全部赛制</div>
+    <div class="select">全部状态</div>
+    <div class="select">按报名截止排序</div>
+    <div class="filter-chip active">官方举办</div>
+    <div class="filter-chip">老师带队</div>
+    <div class="filter-chip">老师自办</div>
+    <div class="result-line">共 12 场赛事</div>
+  </div>
+
+  <section class="feature">
+    <div>
+      <div class="feature-badges">
+        <span class="tag tag-blue">官方举办</span>
+        <span class="tag">个人赛</span>
+        <span class="tag tag-green">进行中</span>
+      </div>
+      <h2>星轨杯 · 校内算法挑战赛</h2>
+      <p>面向全校在读学生的个人算法赛，5 道题，3 小时，支持 C 语言。</p>
+      <div class="feature-meta"><span>12月3日 15:54 – 18:54</span><span>128 人已报名</span><span>我的状态：已通过</span></div>
+    </div>
+    <div class="feature-side">
+      <span>距离结束</span>
+      <b class="mono">01:46:59</b>
+      <a class="btn btn-primary btn-sm">进入赛场 →</a>
+    </div>
+  </section>
+
+  <div class="grid-3">
+    <article class="ccard">
+      <div class="ccard-cover cover-a">
+        <div class="ccard-badges"><span class="tag">官方举办</span><span class="tag">个人赛</span></div>
+        <div class="ccard-state"><span class="chip chip-green"><span class="dot"></span> 报名中</span></div>
+      </div>
+      <div class="ccard-body">
+        <h3>新生入门赛 · 第 12 期</h3>
+        <p class="ccard-sub">适合刚接触算法竞赛的同学，3 道入门题。</p>
+        <div class="ccard-meta"><span>截止 12月8日 23:59</span><span class="mono">86 / 200</span></div>
+        <div class="ccard-foot"><span class="tag tag-green">直接报名</span><button class="btn btn-primary btn-sm">立即报名</button></div>
+      </div>
+    </article>
+
+    <article class="ccard">
+      <div class="ccard-cover cover-b">
+        <div class="ccard-badges"><span class="tag">官方举办</span><span class="tag">团队赛</span></div>
+        <div class="ccard-state"><span class="chip chip-green"><span class="dot"></span> 报名中</span></div>
+      </div>
+      <div class="ccard-body">
+        <h3>华东高校联赛 · 预选赛</h3>
+        <p class="ccard-sub">3 人一队，校内选拔后代表学校出战。</p>
+        <div class="ccard-meta"><span>截止 12月10日 18:00</span><span class="mono">36 / 60 队</span></div>
+        <div class="ccard-foot"><span class="tag tag-amber">需审核</span><button class="btn btn-ghost btn-sm" style="color:var(--blue-700);border-color:#bfdbfe;background:var(--blue-50)">组队报名</button></div>
+      </div>
+    </article>
+
+    <article class="ccard">
+      <div class="ccard-cover cover-c">
+        <div class="ccard-badges"><span class="tag">老师自办</span><span class="tag">个人赛</span></div>
+        <div class="ccard-state"><span class="chip chip-amber">待审核</span></div>
+      </div>
+      <div class="ccard-body">
+        <h3>数据结构 · 期中模拟</h3>
+        <p class="ccard-sub">计算机学院课程赛，仅限本班学生参加。</p>
+        <div class="ccard-meta"><span>截止 12月11日 20:00</span><span class="mono">42 / 120</span></div>
+        <div class="ccard-foot"><span class="tag tag-amber">需审核</span><button class="btn btn-ghost btn-sm">查看审核进度</button></div>
+      </div>
+    </article>
+
+    <article class="ccard">
+      <div class="ccard-cover cover-d">
+        <div class="ccard-badges"><span class="tag">老师带队</span><span class="tag">个人赛</span></div>
+        <div class="ccard-state"><span class="chip chip-blue">即将开始</span></div>
+      </div>
+      <div class="ccard-body">
+        <h3>蓝桥杯 · 校内选拔复赛</h3>
+        <p class="ccard-sub">由集训队教练带队，选拔省赛参赛名单。</p>
+        <div class="ccard-meta"><span>截止 12月14日 18:00</span><span class="mono">64 / 80</span></div>
+        <div class="ccard-foot"><span class="tag tag-amber">需审核</span><button class="btn btn-ghost btn-sm">查看详情</button></div>
+      </div>
+    </article>
+
+    <article class="ccard">
+      <div class="ccard-cover cover-e">
+        <div class="ccard-badges"><span class="tag">模拟赛</span><span class="tag">个人赛</span></div>
+        <div class="ccard-state"><span class="chip chip-blue">随时开始</span></div>
+      </div>
+      <div class="ccard-body">
+        <h3>周末模拟赛 #12</h3>
+        <p class="ccard-sub">随机组题，3 小时计时，不计入正式排名。</p>
+        <div class="ccard-meta"><span>自由开赛</span><span class="mono">5 道题</span></div>
+        <div class="ccard-foot"><span class="tag tag-blue">不计 Rating</span><button class="btn btn-primary btn-sm">开始模拟</button></div>
+      </div>
+    </article>
+
+    <article class="ccard">
+      <div class="ccard-cover cover-f">
+        <div class="ccard-badges"><span class="tag">官方举办</span><span class="tag">团队赛</span></div>
+        <div class="ccard-state"><span class="chip chip-slate">已结束</span></div>
+      </div>
+      <div class="ccard-body">
+        <h3>冬季邀请赛 · 2025</h3>
+        <p class="ccard-sub">已结束，可查看最终榜单与补题。</p>
+        <div class="ccard-meta"><span>结束于 11月28日</span><span class="mono">第 18 名</span></div>
+        <div class="ccard-foot"><span class="tag tag-slate">已完赛</span><button class="btn btn-ghost btn-sm">查看战报</button></div>
+      </div>
+    </article>
+  </div>
+
+  <div class="panel pager" style="margin-top:18px">
+    <span>显示 1–6 / 共 12 场</span>
+    <div class="pages"><span class="active">1</span><span>2</span><span>下一页</span></div>
+  </div>
+</main>
+<footer class="foot">竞赛平台 · 比赛数据为演示内容 · 报名状态与审核队列同步</footer>
+</body>
+</html>

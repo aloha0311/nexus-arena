@@ -1,0 +1,160 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<title>题库样式图</title>
+<link rel="stylesheet" href="../mock.css">
+</head>
+<body>
+<header class="nav">
+  <div class="nav-inner">
+    <a class="brand"><span class="brand-mark">竞</span><span>竞赛<small>校园赛事平台</small></span></a>
+    <nav class="nav-links">
+      <a href="#">首页</a>
+      <a href="#">竞赛中心</a>
+      <a class="active" href="#">题库</a>
+      <a href="#">训练</a>
+      <a href="#">排行榜</a>
+      <a href="#">个人中心</a>
+    </nav>
+    <div class="nav-right">
+      <div class="nav-search"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg>搜索比赛、题目</div>
+      <button class="icon-btn"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M6 8a6 6 0 0 1 12 0c0 7 3 9 3 9H3s3-2 3-9"/><path d="M10.3 21a1.94 1.94 0 0 0 3.4 0"/></svg><span class="red-dot"></span></button>
+      <div class="user-chip"><div class="avatar">林</div><div class="user-meta"><b>林知远</b><span>上海交通大学</span></div></div>
+    </div>
+  </div>
+</header>
+
+<main class="page">
+  <div class="page-head">
+    <div>
+      <div class="eyebrow"><span class="dot"></span> 题库</div>
+      <h1>把每一道题，练成自己的。</h1>
+      <p>按难度、算法标签和完成状态筛选。一期仅支持 C 语言提交。</p>
+    </div>
+    <div class="page-head-side"><a class="btn btn-ghost">随机一题</a><a class="btn btn-primary">每日一题</a></div>
+  </div>
+
+  <section class="daily">
+    <span class="daily-mark">
+      <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"/></svg>
+    </span>
+    <div class="grow">
+      <b>每日一题 · #1042 区间合并</b>
+      <span>中等 · 贪心 / 排序 · 今日已有 326 人通过</span>
+    </div>
+    <div class="daily-side">连续完成 <b style="color:var(--ink-2)">12</b> 天<br><span class="tag tag-blue" style="margin-top:4px">仅支持 C</span></div>
+    <a class="btn btn-primary btn-sm">开始做题</a>
+  </section>
+
+  <div class="tabs">
+    <a class="active" href="#">全部题目 <span class="count">248</span></a>
+    <a href="#">简单 <span class="count">86</span></a>
+    <a href="#">中等 <span class="count">112</span></a>
+    <a href="#">困难 <span class="count">50</span></a>
+    <a href="#">已通过 <span class="count">128</span></a>
+  </div>
+
+  <div class="filterbar">
+    <div class="searchbox"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg>搜索题目编号或名称</div>
+    <div class="select">全部标签</div>
+    <div class="select">全部状态</div>
+    <div class="select">按通过率排序</div>
+    <div class="filter-chip active">图论</div>
+    <div class="filter-chip">动态规划</div>
+    <div class="filter-chip">数据结构</div>
+    <div class="filter-chip">贪心</div>
+    <div class="result-line">共 248 题</div>
+  </div>
+
+  <section class="panel" style="overflow:hidden">
+    <table class="table">
+      <thead>
+        <tr><th style="width:38px"></th><th style="width:64px">编号</th><th>题目</th><th style="width:210px">算法标签</th><th style="width:74px">难度</th><th style="width:110px">通过率</th><th style="width:44px"></th></tr>
+      </thead>
+      <tbody>
+        <tr>
+          <td><span class="solved">✓</span></td>
+          <td class="num faint">#1042</td>
+          <td class="title">区间合并 <small>Merge Intervals · 贪心 + 排序</small></td>
+          <td><div class="tags"><span class="tag">贪心</span><span class="tag">排序</span></div></td>
+          <td><span class="tag tag-amber">中等</span></td>
+          <td class="num">62.4%</td>
+          <td><span class="star">★</span></td>
+        </tr>
+        <tr>
+          <td><span class="unsolved"></span></td>
+          <td class="num faint">#1016</td>
+          <td class="title">单源最短路 <small>Dijkstra · 堆优化</small></td>
+          <td><div class="tags"><span class="tag">图论</span><span class="tag">最短路</span></div></td>
+          <td><span class="tag tag-amber">中等</span></td>
+          <td class="num">48.1%</td>
+          <td><span class="star">★</span></td>
+        </tr>
+        <tr>
+          <td><span class="solved">✓</span></td>
+          <td class="num faint">#1008</td>
+          <td class="title">并查集模板 <small>Union Find · 路径压缩</small></td>
+          <td><div class="tags"><span class="tag">数据结构</span><span class="tag">并查集</span></div></td>
+          <td><span class="tag tag-green">简单</span></td>
+          <td class="num">81.7%</td>
+          <td><span class="faint">☆</span></td>
+        </tr>
+        <tr>
+          <td><span class="unsolved"></span></td>
+          <td class="num faint">#1024</td>
+          <td class="title">树的直径 <small>Tree Diameter · 两次 DFS</small></td>
+          <td><div class="tags"><span class="tag">图论</span><span class="tag">树</span></div></td>
+          <td><span class="tag tag-amber">中等</span></td>
+          <td class="num">53.2%</td>
+          <td><span class="faint">☆</span></td>
+        </tr>
+        <tr>
+          <td><span class="solved">✓</span></td>
+          <td class="num faint">#1003</td>
+          <td class="title">两数之和 <small>Two Sum · 哈希表</small></td>
+          <td><div class="tags"><span class="tag">哈希表</span></div></td>
+          <td><span class="tag tag-green">简单</span></td>
+          <td class="num">88.5%</td>
+          <td><span class="star">★</span></td>
+        </tr>
+        <tr>
+          <td><span class="unsolved"></span></td>
+          <td class="num faint">#1051</td>
+          <td class="title">最长上升子序列 <small>LIS · 动态规划</small></td>
+          <td><div class="tags"><span class="tag">动态规划</span><span class="tag">二分</span></div></td>
+          <td><span class="tag tag-rose">困难</span></td>
+          <td class="num">37.6%</td>
+          <td><span class="faint">☆</span></td>
+        </tr>
+        <tr>
+          <td><span class="unsolved"></span></td>
+          <td class="num faint">#1063</td>
+          <td class="title">01 背包 <small>Knapsack · 动态规划</small></td>
+          <td><div class="tags"><span class="tag">动态规划</span></div></td>
+          <td><span class="tag tag-amber">中等</span></td>
+          <td class="num">59.8%</td>
+          <td><span class="star">★</span></td>
+        </tr>
+        <tr>
+          <td><span class="unsolved"></span></td>
+          <td class="num faint">#1077</td>
+          <td class="title">拓扑排序 <small>Topological Sort · 有向图</small></td>
+          <td><div class="tags"><span class="tag">图论</span><span class="tag">拓扑</span></div></td>
+          <td><span class="tag tag-green">简单</span></td>
+          <td class="num">72.3%</td>
+          <td><span class="faint">☆</span></td>
+        </tr>
+      </tbody>
+    </table>
+    <div class="pager">
+      <span>已通过 128 题 · 收藏 16 题 · 共 248 题</span>
+      <div class="pages"><span class="active">1</span><span>2</span><span>3</span><span>…</span><span>21</span><span>下一页</span></div>
+    </div>
+  </section>
+
+  <div class="tiny faint" style="margin-top:12px">题库支持标签筛选与收藏；比赛期间的题目需从赛场进入，赛后自动解锁补题。</div>
+</main>
+<footer class="foot">竞赛平台 · 题库中心 · 一期仅支持 C 语言</footer>
+</body>
+</html>

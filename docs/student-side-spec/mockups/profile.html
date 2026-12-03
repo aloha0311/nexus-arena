@@ -1,0 +1,150 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<title>个人中心样式图</title>
+<link rel="stylesheet" href="../mock.css">
+</head>
+<body>
+<header class="nav">
+  <div class="nav-inner">
+    <a class="brand"><span class="brand-mark">竞</span><span>竞赛<small>校园赛事平台</small></span></a>
+    <nav class="nav-links">
+      <a href="#">首页</a>
+      <a href="#">竞赛中心</a>
+      <a href="#">题库</a>
+      <a href="#">训练</a>
+      <a class="active" href="#">个人中心</a>
+    </nav>
+    <div class="nav-right">
+      <div class="nav-search"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg>搜索比赛、题目</div>
+      <button class="icon-btn"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M6 8a6 6 0 0 1 12 0c0 7 3 9 3 9H3s3-2 3-9"/><path d="M10.3 21a1.94 1.94 0 0 0 3.4 0"/></svg><span class="red-dot"></span></button>
+      <div class="user-chip"><div class="avatar">林</div><div class="user-meta"><b>林知远</b><span>上海交通大学</span></div></div>
+    </div>
+  </div>
+</header>
+
+<main class="page">
+  <section class="panel profile-hero">
+    <div class="profile-avatar">林</div>
+    <div class="profile-info">
+      <h1>林知远</h1>
+      <div class="line">
+        <span>上海交通大学</span><span>·</span>
+        <span>计算机学院 · 软件工程</span><span>·</span>
+        <span>2024 级</span><span>·</span>
+        <span>学号 2024****12</span>
+      </div>
+      <div class="line" style="margin-top:8px">
+        <span class="chip chip-blue">学生</span>
+        <span class="tag">C 语言</span>
+        <span class="tag">图论 / 动态规划</span>
+      </div>
+    </div>
+    <div class="profile-stats">
+      <div><b>128</b><span>累计通过</span></div>
+      <div><b>6</b><span>参赛场次</span></div>
+      <div><b>12</b><span>连续训练</span></div>
+      <div><b>47</b><span>校内排名</span></div>
+    </div>
+    <div style="display:flex;flex-direction:column;gap:8px">
+      <button class="btn btn-ghost btn-sm">编辑资料</button>
+      <button class="btn btn-soft btn-sm">分享主页</button>
+    </div>
+  </section>
+
+  <div class="tabs">
+    <a href="#">概览</a>
+    <a class="active" href="#">我的报名 <span class="count">5</span></a>
+    <a href="#">我的队伍 <span class="count">1</span></a>
+    <a href="#">提交记录</a>
+    <a href="#">收藏</a>
+    <a href="#">荣誉</a>
+  </div>
+
+  <div class="grid-main-wide">
+    <section class="panel" style="overflow:hidden">
+      <div class="panel-head" style="padding:16px 16px 12px"><h2>我的报名</h2><span class="tiny faint">共 5 条记录</span></div>
+      <table class="table reg-table">
+        <thead>
+          <tr><th>赛事</th><th style="width:92px">形式</th><th style="width:90px">状态</th><th style="width:138px">最近更新</th><th class="action-cell">操作</th></tr>
+        </thead>
+        <tbody>
+          <tr>
+            <td class="title">星轨杯 · 校内算法挑战赛<small>官方举办 · 个人赛</small></td>
+            <td>个人</td>
+            <td><span class="chip chip-green">已通过</span></td>
+            <td class="num faint">12月3日 15:54 开赛</td>
+            <td class="action-cell"><a>进入准备</a></td>
+          </tr>
+          <tr>
+            <td class="title">华东高校联赛 · 预选赛<small>官方举办 · 团队赛 · 队伍 NOVA</small></td>
+            <td>团队 3 人</td>
+            <td><span class="chip chip-amber"><span class="dot"></span> 待审核</span></td>
+            <td class="num faint">12月3日 18:20 提交</td>
+            <td class="action-cell"><a>撤回报名</a></td>
+          </tr>
+          <tr>
+            <td class="title">数据结构 · 期中模拟<small>老师自办 · 个人赛</small><span class="reason">驳回原因：学号信息不完整，请补充后重新提交</span></td>
+            <td>个人</td>
+            <td><span class="chip chip-rose">已驳回</span></td>
+            <td class="num faint">12月2日 09:12</td>
+            <td class="action-cell"><a>修改重报</a></td>
+          </tr>
+          <tr>
+            <td class="title">新生入门赛 · 第 12 期<small>官方举办 · 个人赛</small></td>
+            <td>个人</td>
+            <td><span class="chip chip-slate">已撤回</span></td>
+            <td class="num faint">12月1日 14:30</td>
+            <td class="action-cell"><a>重新报名</a></td>
+          </tr>
+          <tr>
+            <td class="title">冬季邀请赛 · 2025<small>官方举办 · 团队赛 · 第 18 名</small></td>
+            <td>团队 3 人</td>
+            <td><span class="chip chip-slate">已完赛</span></td>
+            <td class="num faint">11月28日 结束</td>
+            <td class="action-cell"><a>查看战报</a></td>
+          </tr>
+        </tbody>
+      </table>
+      <div class="pager" style="border-top:1px solid var(--line)"><span>报名截止前可撤回，已通过后需联系老师处理特殊情况。</span><span class="faint">第 1 / 1 页</span></div>
+    </section>
+
+    <aside class="stack">
+      <section class="panel panel-pad">
+        <div class="panel-head"><h2>资料完整度</h2><span class="tiny faint">80%</span></div>
+        <div class="completeness">
+          <div class="ring"></div>
+          <div class="tiny" style="color:var(--muted);line-height:1.7">已填写学校、学号与专业。<br>补充班级信息后可完成统一身份认证。</div>
+        </div>
+        <button class="btn btn-soft btn-sm" style="width:100%;margin-top:14px">完善资料</button>
+      </section>
+
+      <section class="panel panel-pad">
+        <div class="panel-head"><h2>我的队伍</h2><a class="link">全部 →</a></div>
+        <div class="team-head">
+          <div class="team-name"><span class="team-mark">NV</span><div><b>队伍 NOVA</b><span>华东高校联赛 · 预选赛</span></div></div>
+          <span class="tag tag-amber">待审核</span>
+        </div>
+        <div class="member-list">
+          <div class="member"><div class="avatar">林</div><div class="grow">林知远</div><span class="role">队长</span></div>
+          <div class="member"><div class="avatar" style="background:linear-gradient(140deg,#0e7490,#67e8f9)">陈</div><div class="grow">陈雨桐</div><span class="role">队员</span></div>
+          <div class="member"><div class="avatar" style="background:linear-gradient(140deg,#047857,#6ee7b7)">周</div><div class="grow">周子航</div><span class="role">队员</span></div>
+        </div>
+        <div class="invite"><span>邀请码</span><b>NV-7K2Q</b><span style="color:var(--blue-700);font-weight:600">复制</span></div>
+      </section>
+
+      <section class="panel panel-pad">
+        <div class="panel-head"><h2>最近提交</h2><a class="link">全部 →</a></div>
+        <div class="mini-list" style="margin-top:0">
+          <div><span>#1042 区间合并</span><b style="color:var(--green)">通过</b></div>
+          <div><span>#1016 单源最短路</span><b style="color:var(--rose)">答案错误</b></div>
+          <div><span>#1008 并查集模板</span><b style="color:var(--green)">通过</b></div>
+        </div>
+      </section>
+    </aside>
+  </div>
+</main>
+<footer class="foot">竞赛平台 · 个人中心 · 报名状态与审核结果同步</footer>
+</body>
+</html>

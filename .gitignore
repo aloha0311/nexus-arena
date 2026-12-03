@@ -1,0 +1,15 @@
+node_modules/
+dist/
+dist-ssr/
+*.local
+.env
+.env.*
+!.env.example
+.DS_Store
+.tools/
+.shots/
+.nexus-recovery/
+.sites-nexus/
+*.log
+nexus-site.tar.gz
+ui-ux-pro-max-skill-main.zip
