@@ -27,15 +27,6 @@ import { Button } from '../components/ui/Button'
 import { Input, Select } from '../components/ui/Form'
 import { Tabs } from '../components/ui/Tabs'
 
-type ProblemSet = { id: string; title: string; owner: string; description: string; problemIds: number[]; imported?: boolean }
-
-const presetProblemSets: ProblemSet[] = [
-  { id: 'official-graph', title: '官方 · 图论入门题单', owner: '竞赛教学组', description: '最短路、生成树与拓扑排序的入门练习题。', problemIds: [1004, 1011, 1017, 1021] },
-  { id: 'official-dp', title: '官方 · 动态规划精练', owner: '竞赛教学组', description: '从线性 DP 到背包与区间 DP 的进阶题单。', problemIds: [1005, 1009, 1013, 1019] },
-  { id: 'peer-weekly', title: '@kite 的周赛复盘题单', owner: '周与安', description: '本周公开赛错题与补题记录。', problemIds: [1002, 1003, 1016, 1023] },
-  { id: 'peer-interview', title: '@entropy 的面试算法题单', owner: '苏黎', description: '数组、字符串与高频数据结构题。', problemIds: [1001, 1002, 1008, 1010] },
-]
-
 type StatusFilter = 'all' | 'solved' | 'unsolved' | 'favorite'
 const PAGE_SIZE = 12
 
@@ -64,9 +55,6 @@ export function Problems() {
     }
   })
   const [expanded, setExpanded] = useState<Set<number>>(new Set())
-  const [selectedSet, setSelectedSet] = useState<string>('favorite')
-  const [importedSets, setImportedSets] = useState<string[]>([])
-  const allSets = presetProblemSets.map((set) => ({ ...set, imported: set.id === 'favorite' || importedSets.includes(set.id) }))
 
   useEffect(() => {
     try {
@@ -94,23 +82,18 @@ export function Problems() {
 
   const filtered = useMemo(() => {
     const q = query.trim().toLowerCase()
-    const selectedPreset = allSets.find((set) => set.id === selectedSet)
-    const importedProblemIds = importedSets.flatMap((id) => presetProblemSets.find((set) => set.id === id)?.problemIds ?? [])
-    const favoriteIds = problems.filter((item) => isFavorite(item.id)).map((item) => item.id)
-    const selectedIds = selectedSet === 'favorite' ? Array.from(new Set([...favoriteIds, ...importedProblemIds])) : selectedPreset?.problemIds
     const list = problems.filter((p) => {
       if (difficulty !== 'all' && p.difficulty !== difficulty) return false
       if (category !== 'all' && p.category !== category) return false
       if (status === 'solved' && !isSolved(p.id)) return false
       if (status === 'unsolved' && isSolved(p.id)) return false
-      if (status === 'favorite' && !isFavorite(p.id) && !importedProblemIds.includes(p.id)) return false
-      if (selectedIds && !selectedIds.includes(p.id)) return false
+      if (status === 'favorite' && !isFavorite(p.id)) return false
       if (q && !`${p.id} ${p.title} ${p.titleEn} ${p.tags.join(' ')} ${p.category}`.toLowerCase().includes(q)) return false
       return true
     })
     if (sort === 'acceptance') return list.sort((a, b) => b.acceptance - a.acceptance)
     return list.sort((a, b) => a.id - b.id)
-  }, [problems, difficulty, category, status, query, sort, isSolved, isFavorite, selectedSet, importedSets])
+  }, [problems, difficulty, category, status, query, sort, isSolved, isFavorite])
 
   const totalPages = Math.max(1, Math.ceil(filtered.length / PAGE_SIZE))
   const safePage = Math.min(page, totalPages)
@@ -150,7 +133,7 @@ export function Problems() {
       <PageHeader
         eyebrow="题库中心"
         title="选一道值得练的题"
-        description="一期仅支持 C（GCC）。默认按题号排列；游客可浏览题面和列表，提交与收藏需登录。"
+        description="从每日一题开始，或按难度和知识点找到适合自己的练习。"
         actions={
           <>
             <Button variant="secondary" onClick={randomProblem}>
@@ -159,7 +142,6 @@ export function Problems() {
             <Button variant="primary" onClick={() => navigate(`/problems/${dailyProblem.id}?from=problems`)}>
               <Flame className="h-4 w-4" /> 每日一题
             </Button>
-            <Badge tone="neutral">C ONLY</Badge>
           </>
         }
       />
@@ -167,7 +149,7 @@ export function Problems() {
       <div className="mb-4 grid gap-3 sm:grid-cols-3">
         {[
           { key: 'all' as const, label: '全部题目', text: '按题号浏览题库', value: problems.length },
-          { key: 'favorite' as const, label: '我的题单', text: '收藏与复习题目', value: new Set([...problems.filter((item) => isFavorite(item.id)).map((item) => item.id), ...importedSets.flatMap((id) => presetProblemSets.find((set) => set.id === id)?.problemIds ?? [])]).size },
+          { key: 'favorite' as const, label: '我的收藏', text: '已收藏的题目', value: problems.filter((item) => isFavorite(item.id)).length },
           { key: 'unsolved' as const, label: '待完成', text: '尚未通过的题目', value: problems.filter((item) => !isSolved(item.id)).length },
         ].map((item) => (
           <button key={item.key} onClick={() => { setStatus(item.key); setPage(1) }} className={cn('panel p-4 text-left transition hover:border-brand/30', status === item.key && 'border-brand/40 bg-brand/[0.05]')}>
@@ -176,19 +158,6 @@ export function Problems() {
           </button>
         ))}
       </div>
-
-      <section className="mb-4 space-y-3">
-        <div className="flex items-end justify-between gap-3"><div><div className="mono-label">PROBLEM SETS</div><h2 className="mt-1 text-[16px] font-semibold text-ink">题单库</h2><p className="mt-1 text-[11px] text-muted">收藏单题，或把官方题单、他人分享的题单导入到我的题单。</p></div><Button size="sm" variant="secondary" onClick={() => setSelectedSet('favorite')}>我的题单</Button></div>
-        <div className="grid gap-3 md:grid-cols-2 xl:grid-cols-4">
-          {allSets.map((set) => (
-            <Panel key={set.id} className={cn('p-4', selectedSet === set.id && 'border-brand/40')}>
-              <div className="flex items-start justify-between gap-2"><div><div className="text-[12px] font-semibold text-ink">{set.title}</div><div className="mt-1 text-[10px] text-faint">{set.owner} · {set.problemIds.length} 题</div></div>{set.imported && <Badge tone="green">已导入</Badge>}</div>
-              <p className="mt-2 line-clamp-2 text-[10.5px] leading-5 text-muted">{set.description}</p>
-              <div className="mt-3 flex gap-2"><Button size="sm" variant="secondary" className="flex-1" onClick={() => { setSelectedSet(set.id); setStatus('all'); setPage(1) }}>查看题单</Button>{set.id !== 'favorite' && !set.imported && <Button size="sm" variant="primary" onClick={() => { setImportedSets((prev) => [...prev, set.id]); setSelectedSet(set.id); setStatus('all'); setPage(1) }}>导入</Button>}</div>
-            </Panel>
-          ))}
-        </div>
-      </section>
 
       <Panel className="mb-4 flex flex-col gap-3 border-brand/15 bg-brand/[0.04] px-4 py-3 sm:flex-row sm:items-center sm:justify-between">
         <div className="flex min-w-0 items-center gap-2.5">

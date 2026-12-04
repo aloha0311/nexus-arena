@@ -105,7 +105,7 @@ export function Dashboard() {
     ? { label: '进入星轨杯赛场', to: `/contests/${registeredLive.id}/arena`, icon: Play }
     : urgentSoon && registeredUpcoming
       ? { label: '查看赛前准备事项', to: `/contests/${registeredUpcoming.id}`, icon: Clock3 }
-      : { label: '继续图论训练 · 课程表', to: `/problems/${continueTask.problemId}?from=training`, icon: BookOpen }
+      : { label: '继续图论训练 · 课程表', to: `/problems/${continueTask.problemId}?from=training&plan=graph`, icon: BookOpen }
 
   return (
     <div className="space-y-5">
@@ -140,14 +140,14 @@ export function Dashboard() {
               {greeting()}，<span className="text-gradient">{user.name}</span>
             </h1>
             <p className="mt-2 max-w-xl text-[13px] leading-6 text-muted">
-              学习计划与赛事提醒分开展示，选择下一道题或进入比赛都只保留一个明确入口。
+              今天也从一道题开始，保持手感；有比赛临近时，记得提前确认赛程和准备事项。
             </p>
           </div>
 
           <div className="mt-5 grid gap-4 lg:grid-cols-[minmax(0,1.45fr)_minmax(280px,1fr)]">
             <div className="rounded-xl border border-line bg-card/55 p-4 shadow-[0_8px_20px_-18px_rgba(0,0,0,0.45)]">
               <div className="flex items-center justify-between gap-3"><div className="flex items-center gap-2 text-[11px] font-medium text-brand-300"><BookOpen className="h-3.5 w-3.5" /> 学习计划</div><Link to="/training" className="text-[10px] text-brand-300 transition hover:text-ink">查看全部 →</Link></div>
-              <div className="mt-3 flex flex-col gap-3 sm:flex-row sm:items-end sm:justify-between"><div className="min-w-0"><div className="text-[16px] font-semibold text-ink">{continueProblem?.title ?? continueTask.title}</div><div className="mt-1.5 flex flex-wrap gap-x-3 gap-y-1 text-[10.5px] text-faint"><span>预计 {continueTask.minutes} 分钟</span><span>本周 {graphProgress.completed}/{graphProgress.total} 个任务</span><span>图论 68</span></div></div><Button size="sm" variant="primary" onClick={() => navigate('/problems/' + continueTask.problemId + '?from=training')}>继续学习</Button></div>
+              <div className="mt-3 flex flex-col gap-3 sm:flex-row sm:items-end sm:justify-between"><div className="min-w-0"><div className="text-[16px] font-semibold text-ink">{continueProblem?.title ?? continueTask.title}</div><div className="mt-1.5 flex flex-wrap gap-x-3 gap-y-1 text-[10.5px] text-faint"><span>预计 {continueTask.minutes} 分钟</span><span>本周 {graphProgress.completed}/{graphProgress.total} 个任务</span><span>图论 68</span></div></div><Button size="sm" variant="primary" onClick={() => navigate('/problems/' + continueTask.problemId + '?from=training&plan=graph')}>继续学习</Button></div>
               <div className="mt-3"><Progress value={graphProgress.percent} height="h-1.5" /></div>
             </div>
             <div className="rounded-xl border border-line bg-card/55 p-4 shadow-[0_8px_20px_-18px_rgba(0,0,0,0.45)]">

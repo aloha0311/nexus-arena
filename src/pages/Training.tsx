@@ -59,6 +59,11 @@ export function Training() {
     setParams({ plan: key }, { replace: true })
   }
 
+  const openPlanProblem = (problemId: number, key: string) => {
+    selectPlan(key)
+    navigate(`/problems/${problemId}?from=training&plan=${encodeURIComponent(key)}`)
+  }
+
   const totalSolvedInWeek = useMemo(() => new Set(solved).size, [solved])
 
   return (
@@ -66,10 +71,10 @@ export function Training() {
       <PageHeader
         eyebrow="学习计划"
         title="把弱项变成下一场优势"
-        description="训练任务按题库标签与近期通过率生成。完成题目后回到本页，计划进度会按同一口径更新。"
+        description="选一条学习路线，完成下一道题，逐步补齐自己的薄弱知识点。"
         actions={
           <>
-            <Button variant="primary" onClick={() => nextProblem && navigate(`/problems/${nextProblem.id}?from=training`)}>
+            <Button variant="primary" onClick={() => nextProblem && openPlanProblem(nextProblem.id, plan.key)}>
               <Zap className="h-4 w-4" /> 继续今日任务
             </Button>
           </>
@@ -114,7 +119,7 @@ export function Training() {
                   variant="primary"
                   className="shrink-0"
                   disabled={!nextProblem}
-                  onClick={() => nextProblem && navigate(`/problems/${nextProblem.id}?from=training`)}
+                  onClick={() => nextProblem && openPlanProblem(nextProblem.id, plan.key)}
                 >
                   {progress.next ? '开始这一项' : '查看完成记录'} <ArrowRight className="h-4 w-4" />
                 </Button>
@@ -145,7 +150,7 @@ export function Training() {
                     <span className="shrink-0">
                       {done ? <CheckCircle2 className="h-4 w-4 text-green" /> : <Circle className="h-4 w-4 text-faint" />}
                     </span>
-                    <button onClick={() => p && navigate(`/problems/${p.id}?from=training`)} className="min-w-0 flex-1 text-left">
+                    <button onClick={() => p && openPlanProblem(p.id, plan.key)} className="min-w-0 flex-1 text-left">
                       <div className={cn('truncate text-[12px]', done ? 'text-faint line-through' : 'text-ink')}>{task.title}</div>
                       <div className="mt-0.5 flex flex-wrap items-center gap-1.5 text-[10px] text-faint">
                         {p && <><span className="font-mono">#{p.id}</span><span>{p.title}</span></>}
@@ -246,7 +251,7 @@ export function Training() {
                   if (!problem) return null
                   const done = solved.includes(task.problemId)
                   return (
-                    <button key={task.problemId} onClick={() => navigate(`/problems/${problem.id}?from=training`)} className="flex w-full items-center gap-2 rounded-lg px-1 py-1 text-left transition hover:bg-ghost-strong">
+                    <button key={task.problemId} onClick={() => openPlanProblem(problem.id, p.key)} className="flex w-full items-center gap-2 rounded-lg px-1 py-1 text-left transition hover:bg-ghost-strong">
                       {done ? <CheckCircle2 className="h-3 w-3 shrink-0 text-green" /> : <Circle className="h-3 w-3 shrink-0 text-faint" />}
                       <span className="flex-1 truncate text-[11px] text-muted">{problem.title}</span>
                       <span className="font-mono text-[9px] text-faint">#{problem.id}</span>
@@ -259,9 +264,8 @@ export function Training() {
                 <span className="text-[10px] text-faint">已完成 {stat.completed}/{stat.total} · 同口径</span>
                 <button
                   onClick={() => {
-                    selectPlan(p.key)
                     const nextId = stat.next?.problemId ?? p.tasks[0].problemId
-                    navigate(`/problems/${nextId}?from=training`)
+                    openPlanProblem(nextId, p.key)
                   }}
                   className="flex items-center gap-1 text-[11px] text-brand-300 transition hover:text-ink"
                 >
@@ -326,7 +330,7 @@ export function Training() {
           </div>
           <Link to="/problems?status=favorite">
             <Button variant="outline" size="sm" className="mt-4 w-full">
-              <BookOpen className="h-3.5 w-3.5" /> 查看我的题单
+              <BookOpen className="h-3.5 w-3.5" /> 查看我的收藏
             </Button>
           </Link>
         </Panel>

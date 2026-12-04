@@ -1,5 +1,5 @@
 import { useState } from 'react'
-import { Link, useNavigate } from 'react-router-dom'
+import { Link, useNavigate, useSearchParams } from 'react-router-dom'
 import { ArrowRight, Check, Copy, Crown, LogOut, Plus, UserMinus, Users, UserPlus } from 'lucide-react'
 import { useApp } from '../lib/store'
 import type { CompetitionTeam } from '../lib/types'
@@ -10,6 +10,7 @@ import { Button } from '../components/ui/Button'
 import { Input, Field } from '../components/ui/Form'
 import { Modal } from '../components/ui/Overlay'
 import { Avatar } from '../components/ui/Avatar'
+import { Tabs } from '../components/ui/Tabs'
 
 const sampleRecruitments = [
   { id: 'sample-1', contestId: 'univ-east-2025', name: '算法研习社', leader: 'entropy', members: 1, max: 3, note: '希望找有图论基础的同学，周中晚上一起训练。' },
@@ -19,6 +20,9 @@ const sampleRecruitments = [
 export function MyTeams() {
   const { user, teams, contests, createTeam, joinTeam, leaveTeam, removeTeamMember, transferCaptain, disbandTeam, registrationOf, toast } = useApp()
   const navigate = useNavigate()
+  const [params, setParams] = useSearchParams()
+  const view = params.get('view') === 'mine' ? 'mine' : 'square'
+  const changeView = (next: 'square' | 'mine') => setParams(next === 'mine' ? { view: 'mine' } : {}, { replace: true })
   const [createOpen, setCreateOpen] = useState(false)
   const [joinOpen, setJoinOpen] = useState(false)
   const [contestId, setContestId] = useState('')
@@ -39,6 +43,7 @@ export function MyTeams() {
     const contest = contests.find((c) => c.id === contestId)
     if (contest) setPublishedRecruitments((prev) => [...prev, { id: 'published-' + Date.now(), contestId, name: team.name, leader: user.handle, members: 1, max: contest.teamMax ?? contest.teamSize ?? 3, note: recruitNote || '新队伍招募中，欢迎志同道合的同学加入。' }])
     setCreateOpen(false); setContestId(''); setTeamName(''); setRecruitNote('')
+    changeView('square')
   }
 
   const submitJoin = () => {
@@ -50,25 +55,25 @@ export function MyTeams() {
   return (
     <div className="space-y-6">
       <PageHeader
-        eyebrow="TEAM SQUARE"
-        title="组队广场"
-        description="发现招募中的队伍，也可以发布自己的组队信息。队伍报名状态会同步到赛事详情与我的报名。"
+        eyebrow="组队与队伍"
+        title={view === 'square' ? '组队广场' : '我的队伍'}
+        description={view === 'square' ? '寻找一起参赛的队友，或发布自己的招募要求。' : '查看队伍成员、邀请码和团队赛报名进度。'}
         actions={<><Button variant="secondary" onClick={() => setJoinOpen(true)}><UserPlus className="h-4 w-4" />邀请码加入</Button><Button variant="primary" onClick={() => setCreateOpen(true)}><Plus className="h-4 w-4" />创建队伍</Button></>}
       />
-      {myTeams.length === 0 ? (
+      <Tabs tabs={[{ key: 'square', label: '组队广场' }, { key: 'mine', label: '我的队伍', count: myTeams.length }]} value={view} onChange={changeView} />
+      {view === 'mine' && (myTeams.length === 0 ? (
         <Panel className="p-5"><EmptyState icon={<Users className="h-5 w-5" />} title="还没有加入队伍" description="创建一支队伍，或使用队长提供的邀请码加入。" action={<Button variant="primary" onClick={() => setCreateOpen(true)}>创建队伍</Button>} /></Panel>
       ) : (
         <div className="space-y-4">
           {myTeams.map((team) => <TeamCard key={team.id} team={team} />)}
         </div>
-      )}
+      ))}
 
-      <section className="space-y-3">
+      {view === 'square' && <section className="space-y-3">
         <div className="flex items-end justify-between gap-3">
           <div>
-            <div className="mono-label">RECRUITMENT</div>
-            <h2 className="mt-1 text-[16px] font-semibold text-ink">组队广场</h2>
-            <p className="mt-1 text-[11px] text-muted">浏览队伍招募信息，或发布自己的组队需求。申请通过邀请码加入。</p>
+            <h2 className="text-[14px] font-semibold text-ink">正在招募</h2>
+            <p className="mt-1 text-[11px] text-muted">找到合适的队伍后，使用队长提供的邀请码加入。</p>
           </div>
           <div className="flex gap-2"><Button variant="secondary" size="sm" onClick={() => setJoinOpen(true)}><UserPlus className="h-3.5 w-3.5" /> 邀请码加入</Button><Button variant="primary" size="sm" onClick={() => setCreateOpen(true)}><Plus className="h-3.5 w-3.5" /> 发布组队</Button></div>
         </div>
@@ -102,7 +107,7 @@ export function MyTeams() {
           ))}
           {publishedRecruitments.map((item) => <Panel key={item.id} className="p-4"><div className="flex items-start justify-between gap-3"><div><div className="flex items-center gap-2"><h3 className="text-[13px] font-semibold text-ink">{item.name}</h3><Badge tone="brand">我的招募</Badge></div><div className="mt-1 text-[11px] text-muted">{contests.find((c) => c.id === item.contestId)?.title}</div></div><Badge tone="neutral">{item.members}/{item.max} 人</Badge></div><p className="mt-2 text-[10.5px] leading-5 text-muted">{item.note}</p><div className="mt-3 text-[10px] text-faint">队长 @{item.leader} · 还差 {item.max - item.members} 人</div></Panel>)}
         </div>
-      </section>
+      </section>}
 
       <Modal open={createOpen} onClose={() => setCreateOpen(false)} title="创建队伍" description="选择团队赛并填写队名，创建后你会成为队长。" footer={<><Button variant="ghost" onClick={() => setCreateOpen(false)}>取消</Button><Button variant="primary" onClick={submitCreate} disabled={!contestId || !teamName.trim()}>创建队伍</Button></>}>
         <div className="space-y-4">

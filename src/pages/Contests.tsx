@@ -212,7 +212,7 @@ export function Contests() {
       <PageHeader
         eyebrow="竞赛中心"
         title="找到下一场比赛"
-        description="先看能否报名、何时截止，再决定是否参赛。返回列表时会保留筛选条件与滚动位置。"
+        description="查看报名截止与开赛时间，找到适合自己的下一场比赛。"
         actions={
           <>
             <Button variant="secondary" onClick={() => navigate('/training')}>

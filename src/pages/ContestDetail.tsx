@@ -56,7 +56,6 @@ export function ContestDetail() {
   const [searchParams] = useSearchParams()
   const contest = contests.find((c) => c.id === id)
   const [registerOpen, setRegisterOpen] = useState(false)
-  const [teamName, setTeamName] = useState('')
   const [teamId, setTeamId] = useState('')
   const [teamError, setTeamError] = useState('')
   const [regForm, setRegForm] = useState({
@@ -115,7 +114,9 @@ export function ContestDetail() {
   const timeline = scheduleFocus(contest.schedule)
   const myTeams = isTeam ? teamsForContest(contest.id).filter((team) => team.members.some((member) => member.playerId === user.id)) : []
   const selectedTeam = myTeams.find((team) => team.id === teamId) ?? myTeams[0]
-  const missingMembers = selectedTeam ? Math.max(0, (contest.teamMin ?? contest.teamSize ?? 1) - selectedTeam.members.length) : (contest.teamMin ?? contest.teamSize ?? 1)
+  const teamMin = contest.teamMin ?? contest.teamSize ?? 1
+  const teamMax = contest.teamMax ?? contest.teamSize ?? teamMin
+  const missingMembers = selectedTeam ? Math.max(0, teamMin - selectedTeam.members.length) : teamMin
 
   const handleRegister = () => {
     if (registration?.status === 'pending') { navigate('/my-registrations'); return }
@@ -140,6 +141,15 @@ export function ContestDetail() {
       setTeamError('请先创建或加入队伍')
       return
     }
+    if (isTeam && selectedTeam?.leaderId !== user.id) {
+      setTeamError('团队报名需由队长提交，请联系队长。')
+      return
+    }
+    if (isTeam && selectedTeam && (selectedTeam.members.length < teamMin || selectedTeam.members.length > teamMax)) {
+      setTeamError(`本场要求 ${teamMin}–${teamMax} 人，当前 ${selectedTeam.members.length} 人。`)
+      return
+    }
+    setTeamError('')
     setRegError('')
     setSubmitting(true)
     window.setTimeout(() => {
@@ -155,7 +165,6 @@ export function ContestDetail() {
         return
       }
       setRegisterOpen(false)
-      setTeamName('')
       setTeamError('')
     }, 450)
   }
@@ -766,20 +775,21 @@ export function ContestDetail() {
       <Modal
         open={registerOpen}
         onClose={() => setRegisterOpen(false)}
-        title={contest.ctfPreview ? '预约 CTF 内测席位' : isSimulation ? '开始模拟赛' : isTeam ? '组队报名' : lateOpen ? '赛中报名' : '确认报名'}
+        title={contest.ctfPreview ? '预约 CTF 内测席位' : isSimulation ? '开始模拟赛' : isTeam ? '团队报名' : lateOpen ? '赛中个人报名' : '个人报名'}
         description={contest.title}
         footer={
           <>
             <Button variant="ghost" onClick={() => setRegisterOpen(false)} disabled={submitting}>取消</Button>
             <Button variant="primary" onClick={confirmRegister} loading={submitting} disabled={submitting}>
-              <UserPlus className="h-4 w-4" /> {contest.ctfPreview ? '确认预约' : isSimulation ? '开始计时' : lateOpen ? '确认赛中报名' : '确认报名'}
+              <UserPlus className="h-4 w-4" /> {contest.ctfPreview ? '确认预约' : isSimulation ? '开始计时' : isTeam ? '提交团队报名' : lateOpen ? '确认赛中报名' : '提交个人报名'}
             </Button>
           </>
         }
       >
         <div className="space-y-4">
           <div className="rounded-xl border border-line bg-ghost p-3">
-            <div className="flex items-center justify-between gap-2"><div><div className="text-[12px] font-medium text-ink">报名资料</div><div className="mt-0.5 text-[10px] text-faint">已有资料已自动带入，提交后姓名、学号和队伍将锁定。</div></div><Badge tone="neutral">{user.handle}</Badge></div>
+            <div className="text-[12px] font-medium text-ink">{isTeam ? '队长报名资料' : '个人报名资料'}</div>
+            <div className="mt-0.5 text-[10px] text-faint">已有资料已自动带入；{isTeam ? '队伍由队长统一提交，队员信息以队伍成员为准。' : '请核对姓名与学籍信息后提交。'}</div>
           </div>
           <div className="grid gap-3 sm:grid-cols-2">
             <Field label="姓名" required><Input value={regForm.name} onChange={(e) => setRegForm((prev) => ({ ...prev, name: e.target.value }))} /></Field>
@@ -793,21 +803,24 @@ export function ContestDetail() {
           </div>
           {isTeam && !contest.ctfPreview && (
             myTeams.length > 0 ? (
-              <Field label="参赛队伍" required hint={`每队 ${contest.teamMin ?? contest.teamSize ?? 1}–${contest.teamMax ?? contest.teamSize ?? 3} 人；只有队长可以提交团队报名。`} error={teamError}>
+              <Field label="参赛队伍" required hint={`每队 ${teamMin}–${teamMax} 人；只有队长可以提交团队报名。`} error={teamError}>
                 <select className="input" value={selectedTeam?.id ?? ''} onChange={(e) => { setTeamId(e.target.value); setTeamError('') }}>
-                  {myTeams.map((team) => <option key={team.id} value={team.id}>{team.name} · {team.members.length}/{contest.teamMax ?? contest.teamSize ?? 3} 人</option>)}
+                  {myTeams.map((team) => <option key={team.id} value={team.id}>{team.name} · {team.members.length}/{teamMax} 人{team.leaderId === user.id ? ' · 我是队长' : ' · 我是队员'}</option>)}
                 </select>
               </Field>
             ) : (
-              <div className="rounded-xl border border-dashed border-line-strong bg-ghost p-3 text-[11px] leading-5 text-muted">你还没有加入本场团队赛的队伍。<Button size="sm" variant="secondary" className="mt-2 w-full" onClick={() => navigate('/my-teams')}>去组队</Button></div>
+              <div className="rounded-xl border border-dashed border-line-strong bg-ghost p-3 text-[11px] leading-5 text-muted">本场为团队赛，每队 {teamMin}–{teamMax} 人。你还没有加入本场比赛的队伍。<Button size="sm" variant="secondary" className="mt-2 w-full" onClick={() => navigate('/my-teams?view=mine')}>去组队</Button></div>
             )
           )}
+          {isTeam && selectedTeam && <div className="rounded-lg border border-line bg-ghost px-3 py-2 text-[11px] text-muted">队伍成员：{selectedTeam.members.map((member) => member.name).join('、')} · {selectedTeam.members.length}/{teamMax} 人</div>}
 
           <div className="rounded-xl border border-line p-3.5 text-[11px] leading-6 text-muted">
             <div className="mb-1 font-medium text-ink">参赛确认</div>
             <ul className="space-y-1">
               <li>· 比赛时间：{fmtDateTime(contest.startAt)} – {fmtTime(contest.endAt)}</li>
               <li>· 赛制：{typeMeta.label} · ICPC 排名</li>
+              <li>· 报名方式：{contest.registrationMode === 'manual' ? '提交后等待审核' : '提交后直接通过'}</li>
+              {isTeam && <li>· 团队报名由队长提交，审核结果适用于整支队伍。</li>}
               {isSimulation && (
                 <li className="text-brand-300">· 模拟赛：开始后计时，不计 Rating，不影响正式排名。</li>
               )}

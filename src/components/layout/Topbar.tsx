@@ -33,6 +33,7 @@ const titleMap: { match: (path: string) => boolean; title: string }[] = [
   { match: (p) => p.startsWith('/rankings'), title: '排行榜' },
   { match: (p) => p.startsWith('/my-registrations'), title: '我的报名' },
   { match: (p) => p.startsWith('/my-teams'), title: '组队广场' },
+  { match: (p) => p.startsWith('/team-square'), title: '组队广场' },
   { match: (p) => p.startsWith('/messages'), title: '消息中心' },
   { match: (p) => p.startsWith('/profile'), title: '个人中心' },
 ]
@@ -89,7 +90,9 @@ export function Topbar({
   useClickOutside(menuRef, menuOpen, () => setMenuOpen(false))
   useClickOutside(notifRef, notifOpen, () => setNotifOpen(false))
 
-  const title = titleMap.find((t) => t.match(location.pathname))?.title ?? '竞赛'
+  const title = location.pathname === '/my-teams' && new URLSearchParams(location.search).get('view') === 'mine'
+    ? '我的队伍'
+    : titleMap.find((t) => t.match(location.pathname))?.title ?? '竞赛'
 
   return (
     <header className="sticky top-0 z-30 border-b border-line bg-bg/75 backdrop-blur-xl">

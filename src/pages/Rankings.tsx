@@ -146,7 +146,7 @@ export function Rankings() {
       <PageHeader
         eyebrow="LEAGUE / RANKINGS"
         title="排行榜"
-        description="全球 Rating、周榜、月榜、高校与团队多维度排名。每个数字都来自一场场比赛，也记录着你正在靠近的位置。"
+        description="看看自己和队伍的名次，也看看下一次比赛离目标还有多远。"
         actions={
           <div className="flex items-center gap-2">
             <div className="hidden items-center gap-2 rounded-xl border border-line bg-surface/60 px-3 py-2 sm:flex">

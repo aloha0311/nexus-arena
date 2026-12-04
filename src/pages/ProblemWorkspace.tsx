@@ -39,8 +39,11 @@ export function ProblemWorkspace() {
   const [mobileView, setMobileView] = useState<'statement' | 'code' | 'result'>('statement')
   const [aiOpen, setAiOpen] = useState(false)
   const [draftSaved, setDraftSaved] = useState(false)
-  const from = typeof window !== 'undefined' ? new URLSearchParams(window.location.search).get('from') : null
-  const backTo = from === 'training' ? '/training?plan=graph' : from === 'battle' ? '/contests' : '/problems'
+  const search = new URLSearchParams(window.location.search)
+  const from = search.get('from')
+  const planKey = search.get('plan') ?? 'graph'
+  const backTo = from === 'training' ? `/training?plan=${encodeURIComponent(planKey)}` : from === 'battle' ? '/contests' : '/problems'
+  const nextProblemPath = (problemId: number) => `/problems/${problemId}${window.location.search}`
   const backLabel = from === 'training' ? '返回训练计划' : from === 'battle' ? '返回战报' : '返回题库'
 
   const problemSubmissions = useMemo(
@@ -142,7 +145,7 @@ export function ProblemWorkspace() {
           <div className="hidden items-center gap-1 lg:flex">
             <button
               disabled={!prev}
-              onClick={() => prev && navigate(`/problems/${prev.id}`)}
+              onClick={() => prev && navigate(nextProblemPath(prev.id))}
               className="rounded-lg p-2 text-faint transition hover:bg-ghost-strong hover:text-ink disabled:opacity-30"
               title={prev ? `上一题：${prev.title}` : '已经是第一题'}
             >
@@ -150,7 +153,7 @@ export function ProblemWorkspace() {
             </button>
             <button
               disabled={!next}
-              onClick={() => next && navigate(`/problems/${next.id}`)}
+              onClick={() => next && navigate(nextProblemPath(next.id))}
               className="rounded-lg p-2 text-faint transition hover:bg-ghost-strong hover:text-ink disabled:opacity-30"
               title={next ? `下一题：${next.title}` : '已经是最后一题'}
             >

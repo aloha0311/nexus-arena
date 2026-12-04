@@ -131,14 +131,14 @@ export function Profile() {
                     {tierInfo.tier.cn} · {tierInfo.tier.en}
                   </span>
                 </div>
-                <div className="mt-1 flex flex-wrap items-center gap-x-2 gap-y-1 font-mono text-[10px] text-faint">
+                <div className="mt-1.5 flex flex-wrap items-center gap-x-2 gap-y-1 text-[13px] text-muted">
                   <span>@{user.handle}</span>
-                  <span className="text-white/15">/</span>
+                  <span className="text-faint">/</span>
                   <span>{user.school}</span>
-                  <span className="text-white/15">/</span>
+                  <span className="text-faint">/</span>
                   <span>{user.college || '学院待补充'} · {user.grade || '年级待补充'}</span>
                 </div>
-                <div className="mt-1.5 flex flex-wrap gap-x-3 gap-y-1 text-[10px] text-faint"><span>学号 {user.studentNo || '待补充'}</span><span>专业 {user.major || '待补充'}</span></div>
+                <div className="mt-2 flex flex-wrap gap-x-4 gap-y-1 text-[12px] text-muted"><span>学号 {user.studentNo || '待补充'}</span><span>专业 {user.major || '待补充'}</span></div>
               </div>
             </div>
             <div className="flex shrink-0 items-center gap-2 pb-1">
@@ -173,7 +173,7 @@ export function Profile() {
       <div className="mb-5 grid grid-cols-2 gap-3 lg:grid-cols-4">
         {[
           { label: '我的报名', value: Object.keys(registrations).length, sub: '全部报名记录', to: '/my-registrations' },
-          { label: '我的队伍', value: teams.filter((team) => team.members.some((member) => member.playerId === user.id)).length, sub: '团队赛队伍', to: '/my-teams' },
+          { label: '我的队伍', value: teams.filter((team) => team.members.some((member) => member.playerId === user.id)).length, sub: '团队赛队伍', to: '/my-teams?view=mine' },
           { label: '累计通过', value: user.solved, sub: '题库 AC', to: '/profile' },
           { label: '参赛场次', value: user.contests ?? 0, sub: '累计赛事', to: '/contests' },
         ].map((item) => <Link key={item.label} to={item.to}><Panel className="p-4 transition hover:border-brand/30"><div className="mono-label">{item.label}</div><div className="mt-2 font-display text-[24px] font-semibold text-ink">{item.value}</div><div className="mt-1 text-[10px] text-faint">{item.sub}</div></Panel></Link>)}
@@ -263,23 +263,6 @@ export function Profile() {
                     </div>
                   </Panel>
                 </div>
-
-                <Panel className="p-4 sm:p-5">
-                  <SectionTitle eyebrow="HONORS / COLLECTION" title="荣誉墙" action={<button onClick={() => setTab('honors')} className="text-[10px] text-faint transition hover:text-ink">全部 {badgeDefs.length} 枚 →</button>} />
-                  <div className="grid grid-cols-2 gap-2 sm:grid-cols-3">
-                    {badgeDefs.slice(0, 6).map((b) => (
-                      <div key={b.id} className={cn('flex items-center gap-2.5 rounded-xl border p-2.5', b.earned ? 'border-line bg-white/[0.025]' : 'border-line bg-ghost opacity-45')}>
-                        <span className={cn('flex h-8 w-8 shrink-0 items-center justify-center rounded-lg border', b.tone)}>
-                          <b.icon className="h-4 w-4" />
-                        </span>
-                        <div className="min-w-0">
-                          <div className="truncate text-[11px] font-medium text-ink">{b.name}</div>
-                          <div className="truncate text-[8.5px] text-faint">{b.earned ? b.date : '未解锁'}</div>
-                        </div>
-                      </div>
-                    ))}
-                  </div>
-                </Panel>
 
                 <Panel className="overflow-hidden">
                   <div className="flex items-center justify-between border-b border-line px-4 py-3">
@@ -503,7 +486,7 @@ export function Profile() {
           <Panel className="p-4">
             <div className="flex items-center justify-between">
               <span className="mono-label">MY TEAM</span>
-              <Link to="/my-teams" className="text-[9px] text-faint hover:text-ink">我的队伍 →</Link>
+              <Link to="/my-teams?view=mine" className="text-[9px] text-faint hover:text-ink">我的队伍 →</Link>
             </div>
             {myCompetitionTeam ? (
               <>
@@ -511,14 +494,23 @@ export function Profile() {
                   <div className="flex -space-x-2">{myCompetitionTeam.members.slice(0, 3).map((member, i) => <Avatar key={member.playerId} name={member.name} hue={[210, 258, 160][i]} size="sm" className="ring-2 ring-card" />)}</div>
                   <div><div className="text-[12px] font-medium text-ink">{myCompetitionTeam.name}</div><div className="font-mono text-[9px] text-faint">{myCompetitionTeam.members.length} 名成员 · {contests.find((contest) => contest.id === myCompetitionTeam.contestId)?.title}</div></div>
                 </div>
-                <Link to="/my-teams"><Button variant="secondary" size="sm" className="mt-3 w-full">管理队伍</Button></Link>
+                <Link to="/my-teams?view=mine"><Button variant="secondary" size="sm" className="mt-3 w-full">管理队伍</Button></Link>
               </>
             ) : (
               <div className="mt-3 text-[11px] text-faint">尚未加入队伍。<Link to="/team-square" className="ml-1 text-brand-300">去组队广场</Link></div>
             )}
           </Panel>
-
-          
+          {tab === 'overview' && <Panel className="p-4">
+            <SectionTitle eyebrow="HONORS / COLLECTION" title="荣誉墙" action={<button onClick={() => setTab('honors')} className="text-[10px] text-faint transition hover:text-ink">全部 {badgeDefs.length} 枚 →</button>} />
+            <div className="grid grid-cols-2 gap-2">
+              {badgeDefs.slice(0, 6).map((b) => (
+                <div key={b.id} className={cn('flex min-w-0 items-center gap-2 rounded-lg border p-2', b.earned ? 'border-line bg-white/[0.025]' : 'border-line bg-ghost opacity-45')}>
+                  <span className={cn('flex h-8 w-8 shrink-0 items-center justify-center rounded-lg border', b.tone)}><b.icon className="h-4 w-4" /></span>
+                  <div className="min-w-0"><div className="truncate text-[11px] font-medium text-ink">{b.name}</div><div className="truncate text-[9px] text-faint">{b.earned ? b.date : '未解锁'}</div></div>
+                </div>
+              ))}
+            </div>
+          </Panel>}
         </div>
       </div>
       <Modal open={editOpen} onClose={() => setEditOpen(false)} title="编辑资料" description="姓名与学校为身份字段；学号修改会提示重新审核。报名提交后锁定，撤回后可重新编辑。" footer={<><Button variant="ghost" onClick={() => setEditOpen(false)}>取消</Button><Button variant="primary" onClick={() => { updateProfile(profileForm); setEditOpen(false) }}>保存资料</Button></>}>

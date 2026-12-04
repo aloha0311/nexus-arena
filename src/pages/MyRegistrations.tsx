@@ -38,7 +38,7 @@ export function MyRegistrations() {
       <PageHeader
         eyebrow="MY REGISTRATIONS"
         title="我的报名"
-        description="这里统一展示个人报名和队长提交的团队报名。审核结果、撤回和重报都会同步到赛事详情。"
+        description="查看个人与团队报名进度；需要补充资料或重新报名的赛事也会出现在这里。"
         actions={<Button variant="primary" onClick={() => navigate('/contests')}>去发现赛事 <ArrowRight className="h-4 w-4" /></Button>}
       />
 
