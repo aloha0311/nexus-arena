@@ -31,6 +31,9 @@ const stateLabel = {
   'registered-live': '已报名 · 进行中',
   'registered-ended': '已报名 · 已完赛',
   'live-unregistered-closed': '未报名 · 报名关闭',
+  pending: '已报名 · 待审核',
+  rejected: '报名被驳回',
+  withdrawn: '报名已撤回',
 } as const
 
 export function ContestCard({
@@ -42,19 +45,24 @@ export function ContestCard({
   className?: string
   onRegister?: (contest: Contest) => void
 }) {
-  const { isRegistered, registerContest } = useApp()
+  const { isRegistered, registerContest, registrationOf } = useApp()
   const navigate = useNavigate()
+  const record = registrationOf(contest.id)
   const registered = isRegistered(contest.id)
-  const state = registrationStateOf(contest, registered)
+  const approved = record?.status === 'approved' || record?.status === 'completed'
+  const state = record?.status === 'pending' ? 'pending' : record?.status === 'rejected' ? 'rejected' : record?.status === 'withdrawn' ? 'withdrawn' : registrationStateOf(contest, approved)
   const copy = registrationCopy(contest, state)
-  const isTeam = contest.type === 'team' || contest.type === 'ctf'
+  const isTeam = contest.type === 'team'
   const status = contest.paused ? 'live' : state.includes('ended') ? 'ended' : contest.startAt > Date.now() ? 'upcoming' : 'live'
 
   const handlePrimary = () => {
+    if (contest.form === 'simulation') { navigate(`/contests/${contest.id}?register=1`); return }
+    if (state === 'pending') { navigate('/my-registrations'); return }
     if (state === 'registered-live') {
       navigate(`/contests/${contest.id}/arena`)
       return
     }
+    if (state === 'rejected' || state === 'withdrawn') { navigate(`/contests/${contest.id}?register=1`); return }
     if (state === 'registered-prep' || state === 'registered-ended') {
       navigate(`/contests/${contest.id}`)
       return
@@ -84,7 +92,7 @@ export function ContestCard({
         </div>
         <div className="absolute bottom-3 left-4 flex items-center gap-2">
           <DifficultyBadge difficulty={contest.difficulty} />
-          {contest.ctfPreview && <Badge tone="amber">BETA</Badge>}
+          <Badge tone="neutral">{contest.source === 'teacher-led' ? '老师带队' : contest.source === 'teacher-hosted' ? '老师自办' : '官方举办'}</Badge>
         </div>
         <div className="absolute bottom-3 right-4 flex items-center gap-1 font-mono text-[10px] text-white/55">
           <Users className="h-3 w-3" />
@@ -111,14 +119,18 @@ export function ContestCard({
           <span
             className={cn(
               'inline-flex items-center gap-1 rounded-md border px-1.5 py-0.5 text-[10.5px]',
-              registered
-                ? 'border-green/25 bg-green/10 text-green'
+              state === 'pending'
+                ? 'border-amber/25 bg-amber/10 text-amber'
+                : state === 'rejected'
+                  ? 'border-rose/25 bg-rose/10 text-rose'
+                  : registered
+                    ? 'border-green/25 bg-green/10 text-green'
                 : state === 'late-open'
                   ? 'border-amber/25 bg-amber/10 text-amber'
                   : 'border-line-strong bg-ghost text-muted',
             )}
           >
-            {registered ? <Check className="h-3 w-3" /> : <UserPlus className="h-3 w-3" />}
+            {state === 'pending' ? <Clock3 className="h-3 w-3" /> : registered ? <Check className="h-3 w-3" /> : <UserPlus className="h-3 w-3" />}
             {stateLabel[state]}
           </span>
           {isTeam && (
@@ -136,10 +148,12 @@ export function ContestCard({
             </dd>
           </div>
           <div className="min-w-0">
+            <dt className="text-faint">报名方式</dt>
+            <dd className="mt-0.5 text-muted">{contest.registrationMode === 'manual' ? '需老师审核' : '直接报名'}</dd>
+          </div>
+          <div className="min-w-0">
             <dt className="text-faint">开赛时间</dt>
-            <dd className="mt-0.5 font-mono text-muted">
-              {fmtDate(contest.startAt)} {fmtTime(contest.startAt)}
-            </dd>
+            <dd className="mt-0.5 font-mono text-muted">{fmtDate(contest.startAt)} {fmtTime(contest.startAt)}</dd>
           </div>
         </dl>
 
@@ -160,12 +174,12 @@ export function ContestCard({
             </div>
             <div className="mt-0.5 flex items-center gap-1 text-[10px] text-faint">
               <CalendarClock className="h-3 w-3" />
-              {registered ? '已加入我的赛程' : canRegisterLate(state) ? '赛中报名入口开放' : state === 'open' ? '报名通道开放' : state === 'closed' || state === 'live-unregistered-closed' ? '报名已截止' : '等待开赛'}
+              {state === 'pending' ? '审核中，不能进入赛场' : state === 'rejected' ? '查看原因后可重报' : state === 'withdrawn' ? '截止前可重新报名' : registered ? '已加入我的赛程' : canRegisterLate(state) ? '赛中报名入口开放' : state === 'open' ? '报名通道开放' : state === 'closed' || state === 'live-unregistered-closed' ? '报名已截止' : '等待开赛'}
             </div>
           </div>
-          <Button size="sm" variant={state === 'late-open' ? 'secondary' : registered ? 'secondary' : 'primary'} className="h-8 shrink-0" onClick={handlePrimary}>
+          <Button size="sm" variant={state === 'pending' ? 'secondary' : (state === 'rejected' || state === 'withdrawn') ? 'primary' : state === 'late-open' ? 'secondary' : registered ? 'secondary' : 'primary'} className="h-8 shrink-0" onClick={handlePrimary}>
             {state === 'late-open' && <Clock3 className="h-3.5 w-3.5" />}
-            {copy.label}
+            {contest.form === 'simulation' ? '开始模拟赛' : copy.label}
           </Button>
         </div>
       </div>

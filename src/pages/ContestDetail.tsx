@@ -51,24 +51,37 @@ import { Tabs } from '../components/ui/Tabs'
 
 export function ContestDetail() {
   const { id } = useParams()
-  const { contests, problems, isRegistered, registerContest, user, submissions, registrations, isSolved } = useApp()
+  const { contests, problems, isRegistered, registrationOf, registerContest, withdrawRegistration, user, submissions, registrations, isSolved, teamsForContest } = useApp()
   const navigate = useNavigate()
   const [searchParams] = useSearchParams()
   const contest = contests.find((c) => c.id === id)
   const [registerOpen, setRegisterOpen] = useState(false)
   const [teamName, setTeamName] = useState('')
+  const [teamId, setTeamId] = useState('')
   const [teamError, setTeamError] = useState('')
+  const [regForm, setRegForm] = useState({
+    name: user.name,
+    school: user.school,
+    studentNo: user.studentNo ?? '',
+    college: user.college ?? '',
+    major: user.major ?? '',
+    grade: user.grade ?? '',
+    phone: user.phone ?? '',
+    email: user.email ?? '',
+    promise: false,
+  })
   const [tab, setTab] = useState<'overview' | 'problems' | 'board'>('overview')
   const [prepDone, setPrepDone] = useState(false)
   const [submitting, setSubmitting] = useState(false)
   const [regError, setRegError] = useState('')
   const { toast } = useApp()
+  const registration = contest ? registrationOf(contest.id) : undefined
 
   useEffect(() => {
-    if (searchParams.get('register') === '1' && contest && !isRegistered(contest.id)) {
+    if (searchParams.get('register') === '1' && contest && !isRegistered(contest.id) && registration?.status !== 'pending') {
       setRegisterOpen(true)
     }
-  }, [searchParams, contest, isRegistered])
+  }, [searchParams, contest, isRegistered, registration?.status])
 
   const scoreboard = useMemo(
     () => (contest ? buildContestBoard(contest.id, submissions, user) : []),
@@ -88,40 +101,63 @@ export function ContestDetail() {
 
   const status = contestStatusOf(contest)
   const registered = isRegistered(contest.id)
+  const approved = registration?.status === 'approved' || registration?.status === 'completed'
   const typeMeta = contestTypeMeta[contest.type]
-  const regState = registrationStateOf(contest, registered)
+  const derivedState = registration?.status === 'pending' ? 'pending' : registration?.status === 'rejected' ? 'rejected' : registration?.status === 'withdrawn' ? 'withdrawn' : registrationStateOf(contest, approved)
+  const regState = derivedState
   const regCopy = registrationCopy(contest, regState)
-  const canRegister = regState === 'open' || regState === 'late-open'
+  const isSimulation = contest.form === 'simulation'
+  const canRegister = !registration || regState === 'rejected' || regState === 'withdrawn' || regState === 'open' || regState === 'late-open'
   const lateOpen = regState === 'late-open'
-  const isTeam = contest.type === 'team' || contest.type === 'ctf'
-  const problemsUnlocked = registered || status === 'ended'
-  const live = status === 'live'
+  const isTeam = contest.type === 'team'
+  const problemsUnlocked = approved && status === 'live' || status === 'ended'
+  const live = status === 'live' && approved
   const timeline = scheduleFocus(contest.schedule)
-  const missingMembers = isTeam && registered ? Math.max(0, (contest.teamSize ?? 3) - 1) : (contest.teamSize ?? 3)
+  const myTeams = isTeam ? teamsForContest(contest.id).filter((team) => team.members.some((member) => member.playerId === user.id)) : []
+  const selectedTeam = myTeams.find((team) => team.id === teamId) ?? myTeams[0]
+  const missingMembers = selectedTeam ? Math.max(0, (contest.teamMin ?? contest.teamSize ?? 1) - selectedTeam.members.length) : (contest.teamMin ?? contest.teamSize ?? 1)
 
   const handleRegister = () => {
-    if (isRegistered(contest.id)) return
+    if (registration?.status === 'pending') { navigate('/my-registrations'); return }
     setRegisterOpen(true)
   }
 
+  const handleWithdraw = () => {
+    if (!window.confirm('确认撤回报名？名额会释放，截止前可重新报名。')) return
+    withdrawRegistration(contest.id)
+  }
+
   const confirmRegister = () => {
-    if (isTeam && !teamName.trim()) {
-      setTeamError('请填写队伍名称')
+    if (!regForm.name.trim() || !regForm.school.trim() || !regForm.studentNo.trim() || !regForm.college.trim() || !regForm.grade.trim() || !regForm.phone.trim()) {
+      setRegError('请补充姓名、学校、学号、学院、年级和联系电话。')
+      return
+    }
+    if (!regForm.promise) {
+      setRegError('请勾选参赛承诺后再提交。')
+      return
+    }
+    if (isTeam && !selectedTeam) {
+      setTeamError('请先创建或加入队伍')
       return
     }
     setRegError('')
     setSubmitting(true)
     window.setTimeout(() => {
-      const ok = registerContest(contest, isTeam ? teamName.trim() : undefined)
+      const profile = {
+        name: regForm.name.trim(), school: regForm.school.trim(), studentNo: regForm.studentNo.trim(),
+        college: regForm.college.trim(), major: regForm.major.trim(), grade: regForm.grade.trim(),
+        phone: regForm.phone.trim(), email: regForm.email.trim(),
+      }
+      const record = registerContest(contest, isTeam ? { teamId: selectedTeam?.id, profile } : { profile })
       setSubmitting(false)
-      if (!ok) {
-        setRegError('报名未完成，请稍后重试。')
+      if (!record) {
+        setRegError('报名未完成，请检查队伍人数、截止时间和赛事名额。')
         return
       }
       setRegisterOpen(false)
       setTeamName('')
       setTeamError('')
-    }, 650)
+    }, 450)
   }
 
   const completedPrep = () => {
@@ -167,6 +203,7 @@ export function ContestDetail() {
               <span className="flex items-center gap-1.5"><Building2 className="h-3.5 w-3.5" /> {contest.organizer}</span>
               <span className="flex items-center gap-1.5"><CalendarClock className="h-3.5 w-3.5" /> {fmtDate(contest.startAt)} {fmtTime(contest.startAt)} – {fmtTime(contest.endAt)}</span>
               <span className="flex items-center gap-1.5"><Users className="h-3.5 w-3.5" /> {contest.type === 'team' ? `${fmtNum(Math.round(contest.participantCount / (contest.teamSize ?? 3)))} 支队伍` : `${fmtNum(contest.participantCount)} 人已报名`}</span>
+              <button type="button" onClick={handleShare} className="inline-flex items-center gap-1.5 text-white/55 transition hover:text-white"><Share2 className="h-3.5 w-3.5" /> 分享赛事</button>
             </div>
           </div>
 
@@ -175,16 +212,18 @@ export function ContestDetail() {
               <span className="text-[11px] text-white/50">报名状态</span>
               <span className={cn(
                 'inline-flex items-center gap-1.5 rounded-md border px-2 py-0.5 text-[11px]',
-                registered
-                  ? 'border-green/30 bg-green/10 text-green'
-                  : lateOpen
-                    ? 'border-amber/30 bg-amber/10 text-amber'
-                    : canRegister
-                      ? 'border-brand/30 bg-brand/10 text-[#c3b8ff]'
-                      : 'border-white/15 bg-white/[0.04] text-white/60',
+                registered && !approved
+                  ? 'border-amber/30 bg-amber/10 text-amber'
+                  : approved
+                    ? 'border-green/30 bg-green/10 text-green'
+                    : lateOpen
+                      ? 'border-amber/30 bg-amber/10 text-amber'
+                      : canRegister
+                        ? 'border-brand/30 bg-brand/10 text-[#c3b8ff]'
+                        : 'border-white/15 bg-white/[0.04] text-white/60',
               )}>
-                <span className={cn('h-1.5 w-1.5 rounded-full', registered ? 'bg-green' : lateOpen ? 'bg-amber' : canRegister ? 'bg-brand' : 'bg-white/40')} />
-                {registered ? '已报名' : lateOpen ? '可赛中报名' : canRegister ? '可报名' : '未报名 · 已截止'}
+                <span className={cn('h-1.5 w-1.5 rounded-full', registered && !approved ? 'bg-amber' : approved ? 'bg-green' : lateOpen ? 'bg-amber' : canRegister ? 'bg-brand' : 'bg-white/40')} />
+                {isSimulation ? (registration ? '模拟赛进行中' : '可开始模拟') : registered && !approved ? '报名审核中' : approved ? '已通过' : regState === 'rejected' ? '已驳回' : regState === 'withdrawn' ? '已撤回' : lateOpen ? '可赛中报名' : canRegister ? '可报名' : '未报名 · 已截止'}
               </span>
             </div>
             {status === 'ended' ? (
@@ -199,7 +238,7 @@ export function ContestDetail() {
               <div className="flex items-start justify-between gap-3">
                 <dt className="shrink-0 text-white/40">现在能否报名</dt>
                 <dd className={cn('text-right', lateOpen ? 'text-amber' : registered ? 'text-green' : canRegister ? 'text-white' : 'text-white/55')}>
-                  {registered ? '已报名，无需重复报名' : canRegister ? (lateOpen ? '可以，赛中报名通道开放' : '可以，报名通道开放') : status === 'ended' ? '赛事已结束' : '不可以，报名已截止'}
+                  {isSimulation ? (registration ? '模拟赛不占正式名额，不计 Rating' : '随时开始，不占正式名额') : registered && !approved ? '审核中，暂不可报名' : approved ? '报名已通过' : regState === 'rejected' ? '可修改资料后重报' : regState === 'withdrawn' ? '截止前可以重新报名' : canRegister ? (lateOpen ? '可以，赛中报名通道开放' : '可以，报名通道开放') : status === 'ended' ? '赛事已结束' : '不可以，报名已截止'}
                 </dd>
               </div>
               <div className="flex items-start justify-between gap-3">
@@ -209,7 +248,9 @@ export function ContestDetail() {
               <div className="flex items-start justify-between gap-3">
                 <dt className="shrink-0 text-white/40">中途参赛影响</dt>
                 <dd className={cn('max-w-[190px] text-right leading-5', lateOpen ? 'text-amber' : 'text-white/70')}>
-                  {!contest.lateRegistration
+                  {isSimulation
+                    ? '模拟赛为练习形态，不计 Rating，不影响正式排名。'
+                    : !contest.lateRegistration
                     ? '本场不支持赛中报名，开赛后无法加入。'
                     : registered
                       ? `赛前报名已锁定 · Rating ×${contest.ratingMultiplier ?? 1}`
@@ -220,7 +261,18 @@ export function ContestDetail() {
               </div>
             </dl>
             <div className="space-y-2">
-              {registered ? (
+              {registered && !approved ? (
+                <>
+                  <Button variant="secondary" className="w-full" onClick={() => navigate('/my-registrations')}>
+                    <Clock3 className="h-4 w-4" /> 查看审核进度
+                  </Button>
+                  <Button variant="ghost" className="w-full" onClick={handleWithdraw}>撤回报名</Button>
+                </>
+              ) : regState === 'rejected' || regState === 'withdrawn' ? (
+                <Button variant="primary" className="w-full" onClick={handleRegister}>
+                  <UserPlus className="h-4 w-4" /> {regState === 'rejected' ? '修改后重报' : '重新报名'}
+                </Button>
+              ) : approved ? (
                 live ? (
                   <Button variant="primary" className="w-full" onClick={() => navigate(`/contests/${contest.id}/arena`)}>
                     <Play className="h-4 w-4" /> 进入竞赛工作台
@@ -237,23 +289,16 @@ export function ContestDetail() {
               ) : canRegister ? (
                 <Button variant="primary" className="w-full" onClick={handleRegister}>
                   {lateOpen ? <Clock3 className="h-4 w-4" /> : <UserPlus className="h-4 w-4" />}
-                  {contest.ctfPreview ? '预约内测席位' : lateOpen ? '赛中报名' : isTeam ? '组队报名' : '立即报名'}
+                  {contest.form === 'simulation' ? '开始模拟赛' : lateOpen ? '赛中报名' : isTeam ? '组队报名' : '立即报名'}
                 </Button>
               ) : (
                 <Button variant="secondary" className="w-full" disabled>
                   {status === 'ended' ? '赛事已结束' : '报名已截止'}
                 </Button>
               )}
-              <div className="flex gap-2">
-                <Button variant="secondary" size="sm" className="flex-1" onClick={handleShare}>
-                  <Share2 className="h-3.5 w-3.5" /> 分享
-                </Button>
-                <Button variant="secondary" size="sm" className="flex-1" onClick={() => setTab('board')}>
-                  <Trophy className="h-3.5 w-3.5" /> 榜单
-                </Button>
-              </div>
+
             </div>
-            {lateOpen && (
+            {lateOpen && !isSimulation && (
               <div className="flex items-start gap-1.5 rounded-md border border-amber/20 bg-amber/[0.06] px-2.5 py-2 text-[10px] leading-4 text-amber">
                 <Clock3 className="mt-0.5 h-3 w-3 shrink-0" />
                 赛中报名截止 {fmtDateTime(contest.registerBy)}。之后报名关闭，但仍可赛后补题。
@@ -283,6 +328,32 @@ export function ContestDetail() {
             />
             <span className="hidden font-mono text-[9px] text-faint sm:block">{contest.code}</span>
           </div>
+
+          {(registered || registration) && (
+            <Panel className="p-4 sm:p-5">
+              <div className="flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between">
+                <div>
+                  <div className="flex items-center gap-2"><span className="text-[13px] font-medium text-ink">报名状态</span><Badge tone={registration?.status === 'pending' ? 'amber' : registration?.status === 'rejected' ? 'rose' : registration?.status === 'withdrawn' ? 'neutral' : 'green'}>{registration?.status === 'pending' ? '待审核' : registration?.status === 'rejected' ? '已驳回' : registration?.status === 'withdrawn' ? '已撤回' : registration?.status === 'completed' ? '已完赛' : '已通过'}</Badge></div>
+                  <p className="mt-2 text-[11px] leading-5 text-muted">{registration?.status === 'pending' ? '已提交报名，老师审核通过后才能进入赛场。' : registration?.status === 'rejected' ? registration.rejectReason || '审核未通过，请修改资料后重报。' : registration?.status === 'withdrawn' ? '报名已撤回，截止前可以重新提交。' : '报名已通过，开赛后可使用赛场。'}</p>
+                </div>
+                <div className="flex gap-2">
+                  {registration?.status === 'pending' && <Button size="sm" variant="secondary" onClick={handleWithdraw}>撤回报名</Button>}
+                  {(registration?.status === 'rejected' || registration?.status === 'withdrawn') && <Button size="sm" variant="primary" onClick={handleRegister}>{registration.status === 'rejected' ? '修改并重报' : '重新报名'}</Button>}
+                  <Button size="sm" variant="ghost" onClick={() => navigate('/my-registrations')}>我的报名</Button>
+                </div>
+              </div>
+              <div className="mt-4 grid grid-cols-3 gap-2 text-center text-[10px]">
+                {['提交报名', '等待审核', registration?.status === 'approved' || registration?.status === 'completed' ? '审核通过' : '审核结果'].map((step, i) => <div key={step} className={cn('rounded-lg border px-2 py-2', i === 0 || (i === 1 && registration?.status === 'pending') || (i === 2 && (registration?.status === 'approved' || registration?.status === 'completed')) ? 'border-brand/25 bg-brand/[0.06] text-brand-300' : 'border-line bg-ghost text-faint')}>{step}</div>)}
+              </div>
+            </Panel>
+          )}
+
+          {isTeam && (
+            <Panel className="p-4 sm:p-5">
+              <SectionH title="我的队伍" icon={<Users className="h-3.5 w-3.5" />} action={<Button size="sm" variant="ghost" onClick={() => navigate('/my-teams')}>管理队伍</Button>} />
+              {myTeams.length === 0 ? <div className="flex items-center justify-between gap-3 rounded-lg border border-dashed border-line-strong px-3 py-3"><span className="text-[11px] text-faint">尚未创建或加入队伍，团队赛需由队长提交报名。</span><Button size="sm" variant="secondary" onClick={() => navigate('/my-teams')}>去组队</Button></div> : <div className="space-y-2">{myTeams.map((team) => <div key={team.id} className="flex items-center gap-2 rounded-lg border border-line bg-ghost px-3 py-2"><Crown className="h-3.5 w-3.5 text-amber" /><span className="text-[12px] text-ink">{team.name}</span><span className="text-[10px] text-faint">{team.members.length}/{contest.teamMax ?? contest.teamSize ?? 3} 人</span>{team.members.length < (contest.teamMin ?? contest.teamSize ?? 1) && <span className="ml-auto text-[10px] text-amber">还差 {(contest.teamMin ?? contest.teamSize ?? 1) - team.members.length} 人</span>}</div>)}</div>}
+            </Panel>
+          )}
 
           {tab === 'overview' && (
             <>
@@ -370,7 +441,7 @@ export function ContestDetail() {
                 <div>
                   <div className="text-[13px] font-medium text-ink">赛事题目</div>
                   <div className="mt-0.5 text-[10px] text-faint">
-                    {!problemsUnlocked ? '报名后解锁题目内容' : live ? '比赛进行中 · 题目已解锁' : '题目与分值'}
+                    {!problemsUnlocked ? '报名审核通过且开赛后解锁题目' : live ? '比赛进行中 · 题目已解锁' : status === 'ended' ? '赛后补题已开放' : '等待开赛'}
                   </div>
                 </div>
                 <Badge tone={problemsUnlocked ? 'green' : 'neutral'} dot>{problemsUnlocked ? 'UNLOCKED' : 'LOCKED'}</Badge>
@@ -691,36 +762,41 @@ export function ContestDetail() {
       <Modal
         open={registerOpen}
         onClose={() => setRegisterOpen(false)}
-        title={contest.ctfPreview ? '预约 CTF 内测席位' : isTeam ? '组队报名' : lateOpen ? '赛中报名' : '确认报名'}
+        title={contest.ctfPreview ? '预约 CTF 内测席位' : isSimulation ? '开始模拟赛' : isTeam ? '组队报名' : lateOpen ? '赛中报名' : '确认报名'}
         description={contest.title}
         footer={
           <>
             <Button variant="ghost" onClick={() => setRegisterOpen(false)} disabled={submitting}>取消</Button>
             <Button variant="primary" onClick={confirmRegister} loading={submitting} disabled={submitting}>
-              <UserPlus className="h-4 w-4" /> {contest.ctfPreview ? '确认预约' : lateOpen ? '确认赛中报名' : '确认报名'}
+              <UserPlus className="h-4 w-4" /> {contest.ctfPreview ? '确认预约' : isSimulation ? '开始计时' : lateOpen ? '确认赛中报名' : '确认报名'}
             </Button>
           </>
         }
       >
         <div className="space-y-4">
-          <div className="flex items-center gap-3 rounded-xl border border-line bg-ghost p-3">
-            <Avatar name={user.name} hue={user.hue} size="md" />
-            <div className="flex-1">
-              <div className="text-[13px] text-ink">{user.name} <span className="font-mono text-[10px] text-faint">@{user.handle}</span></div>
-              <div className="mt-0.5 text-[10px] text-faint">{user.school} · Rating {user.rating}</div>
-            </div>
-            <Badge tone="brand">{tierOf(user.rating).tier.cn}</Badge>
+          <div className="rounded-xl border border-line bg-ghost p-3">
+            <div className="flex items-center justify-between gap-2"><div><div className="text-[12px] font-medium text-ink">报名资料</div><div className="mt-0.5 text-[10px] text-faint">已有资料已自动带入，提交后姓名、学号和队伍将锁定。</div></div><Badge tone="neutral">{user.handle}</Badge></div>
           </div>
-
+          <div className="grid gap-3 sm:grid-cols-2">
+            <Field label="姓名" required><Input value={regForm.name} onChange={(e) => setRegForm((prev) => ({ ...prev, name: e.target.value }))} /></Field>
+            <Field label="学校" required><Input value={regForm.school} onChange={(e) => setRegForm((prev) => ({ ...prev, school: e.target.value }))} /></Field>
+            <Field label="学号" required><Input value={regForm.studentNo} onChange={(e) => setRegForm((prev) => ({ ...prev, studentNo: e.target.value }))} /></Field>
+            <Field label="学院" required><Input value={regForm.college} onChange={(e) => setRegForm((prev) => ({ ...prev, college: e.target.value }))} /></Field>
+            <Field label="专业"><Input value={regForm.major} onChange={(e) => setRegForm((prev) => ({ ...prev, major: e.target.value }))} /></Field>
+            <Field label="年级" required><Input value={regForm.grade} onChange={(e) => setRegForm((prev) => ({ ...prev, grade: e.target.value }))} /></Field>
+            <Field label="联系电话" required><Input value={regForm.phone} onChange={(e) => setRegForm((prev) => ({ ...prev, phone: e.target.value }))} /></Field>
+            <Field label="邮箱"><Input value={regForm.email} onChange={(e) => setRegForm((prev) => ({ ...prev, email: e.target.value }))} /></Field>
+          </div>
           {isTeam && !contest.ctfPreview && (
-            <Field label="队伍名称" required hint={`每队 ${contest.teamSize ?? 3} 人，注册后可邀请队友加入。`} error={teamError}>
-              <Input
-                value={teamName}
-                onChange={(e) => { setTeamName(e.target.value); setTeamError('') }}
-                placeholder="例如：交大夜航"
-                maxLength={20}
-              />
-            </Field>
+            myTeams.length > 0 ? (
+              <Field label="参赛队伍" required hint={`每队 ${contest.teamMin ?? contest.teamSize ?? 1}–${contest.teamMax ?? contest.teamSize ?? 3} 人；只有队长可以提交团队报名。`} error={teamError}>
+                <select className="input" value={selectedTeam?.id ?? ''} onChange={(e) => { setTeamId(e.target.value); setTeamError('') }}>
+                  {myTeams.map((team) => <option key={team.id} value={team.id}>{team.name} · {team.members.length}/{contest.teamMax ?? contest.teamSize ?? 3} 人</option>)}
+                </select>
+              </Field>
+            ) : (
+              <div className="rounded-xl border border-dashed border-line-strong bg-ghost p-3 text-[11px] leading-5 text-muted">你还没有加入本场团队赛的队伍。<Button size="sm" variant="secondary" className="mt-2 w-full" onClick={() => navigate('/my-teams')}>去组队</Button></div>
+            )
           )}
 
           <div className="rounded-xl border border-line p-3.5 text-[11px] leading-6 text-muted">
@@ -728,15 +804,20 @@ export function ContestDetail() {
             <ul className="space-y-1">
               <li>· 比赛时间：{fmtDateTime(contest.startAt)} – {fmtTime(contest.endAt)}</li>
               <li>· 赛制：{typeMeta.label} · ICPC 排名</li>
-              {lateOpen && (
+              {isSimulation && (
+                <li className="text-brand-300">· 模拟赛：开始后计时，不计 Rating，不影响正式排名。</li>
+              )}
+              {lateOpen && !isSimulation && (
                 <li className="text-amber">· 赛中报名：成绩按 Rating ×{contest.lateRatingMultiplier ?? 0.75} 结算，不计系数加成。</li>
               )}
               {!lateOpen && (contest.ratingMultiplier ?? 1) !== 1 && (
                 <li className="text-green">· 赛前报名：Rating ×{contest.ratingMultiplier} 系数已锁定。</li>
               )}
-              <li>· 我已阅读并同意赛事规则，承诺独立完成比赛。</li>
+              <li>· 请确认已阅读赛事规则，并承诺独立完成比赛。</li>
             </ul>
           </div>
+
+          <label className="flex cursor-pointer items-start gap-2 rounded-lg border border-line px-3 py-2.5 text-[11px] leading-5 text-muted"><input type="checkbox" className="mt-0.5 h-3.5 w-3.5 accent-[rgb(var(--brand))]" checked={regForm.promise} onChange={(e) => setRegForm((prev) => ({ ...prev, promise: e.target.checked }))} /><span>我已阅读并同意赛事规则与参赛承诺。</span></label>
 
           {regError && (
             <div role="alert" className="flex items-center justify-between gap-3 rounded-lg border border-rose/25 bg-rose/[0.06] px-3 py-2 text-[11px] text-rose">

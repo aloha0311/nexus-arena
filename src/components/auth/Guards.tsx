@@ -5,12 +5,20 @@ import { useApp } from '../../lib/store'
 import { Logo } from '../layout/Logo'
 import { ThemeToggle } from '../brand/ThemeToggle'
 
-export function RequireAuth({ children }: { children: ReactNode }) {
+export function RequireAuth({
+  children,
+  action,
+}: {
+  children: ReactNode
+  /** 报名、提交等具体动作；会随登录回跳一起保存。 */
+  action?: string
+}) {
   const { authed } = useApp()
   const location = useLocation()
   if (!authed) {
     const redirect = encodeURIComponent(location.pathname + location.search)
-    return <Navigate to={`/login?redirect=${redirect}`} replace />
+    const suffix = action ? `&action=${encodeURIComponent(action)}` : ''
+    return <Navigate to={`/login?redirect=${redirect}${suffix}`} replace />
   }
   return <>{children}</>
 }

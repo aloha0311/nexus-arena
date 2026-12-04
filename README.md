@@ -41,6 +41,43 @@ npm run qa
 > 这是前端演示登录，没有真实身份验证。登录身份和主题保存在浏览器 localStorage；报名、收藏、提交等模拟业务状态刷新后会重置。  
 > 管理端入口为 `/admin`，需要先选择「管理员演示」登录。
 
+## 学生端一期（P0）
+
+> 当前实现范围：学生端 P0。工作区基于 Git `HEAD` 干净基线，不包含教师端页面改造。
+
+### 本地运行
+
+```bash
+npm ci
+npm run dev
+```
+
+打开 `http://localhost:5173/login`，点击「选手演示账号」即可进入学生工作台。
+
+### P0 页面
+
+- `/my-registrations`：报名状态、撤回、驳回原因、重报
+- `/my-teams`：创建/加入队伍、成员管理、队长提交报名
+- `/team-square`：公开招募队伍
+- `/messages`：审核结果、组队和赛事消息
+- `/contests`：发现赛事 / 我的赛程 / 模拟赛 / 历史赛事
+- `/problems/:id`：游客可看题面，提交时拦截登录
+- `/contests/:id/arena`：仅「审核通过 + 已开赛」可进入
+
+### 交接文档
+
+- 一期交接说明：[`docs/学生端一期交接文档.md`](docs/学生端一期交接文档.md)
+- 教师端接口契约：[`docs/学生端一期教师端接口文档.md`](docs/学生端一期教师端接口文档.md)
+- 数据契约：[`src/lib/types.ts`](src/lib/types.ts)
+- Mock / HTTP 适配层：[`src/lib/api.ts`](src/lib/api.ts)
+
+### 一期边界
+
+- 仅支持 C（GCC）提交；C++ / Python / Java / JavaScript 标记为二期。
+- AI Copilot、AI 画像、AI 出题、CTF、复杂榜单入口一期隐藏。
+- 前端演示数据默认保存在 localStorage，可在账户菜单内重置。
+- 教师端只需要按接口文档提供赛事配置、报名审核、组队和消息数据，不需要依赖学生端组件。
+
 ## 协作开发
 
 仓库默认分支保留可演示版本。修改时从默认分支创建自己的功能分支，在分支上提交代码，再发起 Pull Request 供其他成员查看和合并。提交前运行 `npm run build` 检查 TypeScript 和生产构建。仓库所有者可在 GitHub 仓库的 **Settings → Collaborators and teams → Add people** 中邀请成员；受邀者接受邀请后即可推送自己的分支。

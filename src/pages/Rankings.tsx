@@ -42,7 +42,7 @@ import { Drawer } from '../components/ui/Overlay'
 import { AbilityRadar, RankTrend } from '../components/charts/Charts'
 import { Sparkline } from '../components/ui/Sparkline'
 
-type RankTab = 'global' | 'weekly' | 'monthly' | 'schools' | 'teams' | 'contests'
+type RankTab = 'global' | 'schools' | 'teams' | 'contests'
 
 const rankHistory = [
   { label: 'W14', rank: 128 },
@@ -69,6 +69,8 @@ export function Rankings() {
   const reduceMotion = useReducedMotion()
   const myRowRef = useRef<HTMLButtonElement>(null)
   const [locateFlash, setLocateFlash] = useState(false)
+  const [rankPage, setRankPage] = useState(1)
+  const RANK_PAGE_SIZE = 10
   const locateMe = () => {
     myRowRef.current?.scrollIntoView({ behavior: 'smooth', block: 'center' })
     setLocateFlash(true)
@@ -77,8 +79,6 @@ export function Rankings() {
 
   const sortedPlayers = useMemo(() => {
     const list = [...players]
-    if (tab === 'weekly') return list.sort((a, b) => b.weeklyGain - a.weeklyGain)
-    if (tab === 'monthly') return list.sort((a, b) => b.monthlyGain - a.monthlyGain)
     return list.sort((a, b) => b.rating - a.rating)
   }, [tab])
 
@@ -103,14 +103,17 @@ export function Rankings() {
       .filter((t) => !q || `${t.name} ${t.school} ${t.members.join(' ')}`.toLowerCase().includes(q))
   }, [query])
 
+  const rankTotalPages = Math.max(1, Math.ceil(filteredPlayers.length / RANK_PAGE_SIZE))
+  const safeRankPage = Math.min(rankPage, rankTotalPages)
+  const pagedPlayers = filteredPlayers.slice((safeRankPage - 1) * RANK_PAGE_SIZE, safeRankPage * RANK_PAGE_SIZE)
+
   const playerPodium = sortedPlayers.slice(0, 3)
   const schoolPodium = [...schools].sort((a, b) => b.avgRating - a.avgRating).slice(0, 3)
   const teamPodium = [...teams].sort((a, b) => b.rating - a.rating).slice(0, 3)
-  const playerMetric = tab === 'weekly' ? '本周增分' : tab === 'monthly' ? '本月增分' : 'Rating'
-  const playerMetricValue = (p: Player) =>
-    tab === 'weekly' ? p.weeklyGain : tab === 'monthly' ? p.monthlyGain : p.rating
-  const tableMetricLabel = tab === 'monthly' ? '本月增分' : '本周增分'
-  const tableMetricValue = (p: Player) => (tab === 'monthly' ? p.monthlyGain : p.weeklyGain)
+  const playerMetric = 'Rating'
+  const playerMetricValue = (p: Player) => p.rating
+  const tableMetricLabel = '本周增分'
+  const tableMetricValue = (p: Player) => p.weeklyGain
 
   const contestRows = useMemo(
     () =>
@@ -163,8 +166,7 @@ export function Rankings() {
           className="w-full lg:w-auto"
           tabs={[
             { key: 'global', label: '全球榜' },
-            { key: 'weekly', label: '周榜' },
-            { key: 'monthly', label: '月榜' },
+            
             { key: 'schools', label: '高校榜' },
             { key: 'teams', label: '团队榜' },
             { key: 'contests', label: '赛事榜' },
@@ -184,7 +186,7 @@ export function Rankings() {
               />
             </div>
           )}
-          {(tab === 'global' || tab === 'weekly' || tab === 'monthly') && (
+          {tab === 'global' && (
             <button
               onClick={locateMe}
               className="flex h-9 shrink-0 items-center gap-1.5 rounded-lg border border-brand/30 bg-brand/[0.08] px-2.5 text-[10.5px] text-brand-300 transition hover:bg-brand/[0.14]"
@@ -192,7 +194,7 @@ export function Rankings() {
               <Target className="h-3 w-3" /> 定位到我
             </button>
           )}
-          {(tab === 'global' || tab === 'weekly' || tab === 'monthly') && (
+          {(tab === 'global') && (
             <button
               onClick={() => setOnlySchool((v) => !v)}
               className={cn(
@@ -207,7 +209,7 @@ export function Rankings() {
       </div>
 
       {/* Podium */}
-      {(tab === 'global' || tab === 'weekly' || tab === 'monthly') && (
+      {(tab === 'global') && (
         <div className="mb-5 grid grid-cols-1 gap-3 sm:grid-cols-3">
           {[playerPodium[1], playerPodium[0], playerPodium[2]].filter(Boolean).map((p, displayIndex) => {
             if (!p) return null
@@ -361,12 +363,12 @@ export function Rankings() {
       <div className="grid grid-cols-1 gap-5 lg:grid-cols-12">
         <div className="lg:col-span-8">
           {/* player table */}
-          {(tab === 'global' || tab === 'weekly' || tab === 'monthly') && (
+          {(tab === 'global') && (
             <Panel className="overflow-hidden">
               <div className="flex items-center justify-between border-b border-line px-4 py-3">
                 <div className="flex items-center gap-2">
                   <Trophy className="h-3.5 w-3.5 text-amber" />
-                  <span className="text-[12.5px] font-medium text-ink">{tab === 'global' ? '全球选手排名' : tab === 'weekly' ? '本周增分榜' : '本月增分榜'}</span>
+                  <span className="text-[12.5px] font-medium text-ink">个人总榜</span>
                 </div>
                 <div className="flex items-center gap-2 font-mono text-[9px] text-faint">
                   <span className="flex items-center gap-1"><ArrowUp className="h-2.5 w-2.5 text-green" /> 上升</span>
@@ -382,7 +384,7 @@ export function Rankings() {
                 <span className="table-head text-right">Rating</span>
               </div>
               <div className="divide-y divide-line">
-                {filteredPlayers.map((p, index) => {
+                {pagedPlayers.map((p, index) => {
                   const rank = sortedPlayers.findIndex((x) => x.id === p.id) + 1
                   const tier = tierOf(p.rating)
                   return (
@@ -424,35 +426,11 @@ export function Rankings() {
                     </button>
                   )
                 })}
-                <button
-                  ref={myRowRef}
-                  onClick={() => setSelected(currentUser as Player)}
-                  className={cn(
-                    'grid w-full grid-cols-[32px_minmax(0,1fr)_auto] items-center gap-3 border-t-2 border-brand/30 bg-brand/[0.07] px-4 py-3 text-left transition hover:bg-brand/[0.1] md:grid-cols-[42px_minmax(0,1fr)_110px_70px_80px_80px]',
-                    locateFlash && 'ring-2 ring-brand/60 ring-offset-1 ring-offset-bg',
-                  )}
-                  aria-label="我的排名，点击查看个人资料"
-                >
-                  <span className="font-display text-[12px] font-semibold text-brand-300">47</span>
-                  <div className="flex min-w-0 items-center gap-2.5">
-                    <Avatar name={currentUser.name} hue={currentUser.hue} size="sm" isMe id={currentUser.id} />
-                    <div className="min-w-0">
-                      <div className="flex items-center gap-1.5">
-                        <span className="truncate text-[12px] font-medium text-ink">{currentUser.name}</span>
-                        <span className="rounded bg-brand/20 px-1 font-mono text-[8px] text-brand-300">我</span>
-                      </div>
-                      <div className="mt-0.5 flex items-center gap-1.5 font-mono text-[8.5px] text-faint">
-                        <span style={{ color: tierOf(currentUser.rating).tier.color }}>{tierOf(currentUser.rating).tier.cn}</span>
-                        <span className="text-white/15">·</span>
-                        <span>我的位置</span>
-                      </div>
-                    </div>
-                  </div>
-                  <span className="hidden truncate text-[10.5px] text-faint md:block">{currentUser.school}</span>
-                  <span className="hidden font-mono text-[10.5px] text-muted md:block">{fmtNum(currentUser.solved)}</span>
-                  <span className="hidden text-right font-mono text-[10.5px] text-green md:block">+{currentUser.weeklyGain}</span>
-                  <span className="flex items-center justify-end gap-1.5 font-mono text-[11px] text-ink">{fmtNum(currentUser.rating)} <ArrowUp className="h-2.5 w-2.5 text-green" /></span>
-                </button>
+                <div className="flex items-center justify-between border-t border-line px-4 py-3 text-[11px] text-faint">
+                  <span>第 {safeRankPage} / {rankTotalPages} 页 · 共 {filteredPlayers.length} 名选手</span>
+                  <div className="flex gap-2"><Button size="sm" variant="secondary" disabled={safeRankPage <= 1} onClick={() => setRankPage((v) => Math.max(1, v - 1))}>上一页</Button><Button size="sm" variant="secondary" disabled={safeRankPage >= rankTotalPages} onClick={() => setRankPage((v) => Math.min(rankTotalPages, v + 1))}>下一页</Button></div>
+                </div>
+
               </div>
               {filteredPlayers.length === 0 && (
                 <div className="px-4 py-10 text-center text-[11px] text-faint">没有匹配的选手，试试清空搜索。</div>

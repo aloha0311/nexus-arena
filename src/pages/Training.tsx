@@ -64,14 +64,11 @@ export function Training() {
   return (
     <div>
       <PageHeader
-        eyebrow="训练中心"
+        eyebrow="学习计划"
         title="把弱项变成下一场优势"
-        description="训练任务直接来自能力画像与题库。完成题目后回到本页，计划进度会按同一口径更新。"
+        description="训练任务按题库标签与近期通过率生成。完成题目后回到本页，计划进度会按同一口径更新。"
         actions={
           <>
-            <Link to="/copilot">
-              <Button variant="secondary"><Sparkles className="h-4 w-4" /> AI 制定计划</Button>
-            </Link>
             <Button variant="primary" onClick={() => nextProblem && navigate(`/problems/${nextProblem.id}?from=training`)}>
               <Zap className="h-4 w-4" /> 继续今日任务
             </Button>
@@ -278,7 +275,7 @@ export function Training() {
 
       <div className="mt-5 grid grid-cols-1 gap-4 lg:grid-cols-12">
         <Panel className="p-5 lg:col-span-7">
-          <SectionTitle eyebrow="能力专项" title="弱项与训练入口" action={<Link to="/profile" className="text-[10.5px] text-faint hover:text-ink">完整画像 →</Link>} />
+          <SectionTitle eyebrow="能力专项" title="弱项与训练入口" action={<span className="text-[10.5px] text-faint">按标签通过率计算</span>} />
           <div className="space-y-3">
             {userAbility.slice(0, 6).map((a) => {
               const planKey = abilityToPlan[a.subject]
@@ -327,9 +324,9 @@ export function Training() {
               </div>
             ))}
           </div>
-          <Link to="/copilot">
+          <Link to="/problems?status=favorite">
             <Button variant="outline" size="sm" className="mt-4 w-full">
-              <Sparkles className="h-3.5 w-3.5" /> 和 AI 教练聊聊
+              <BookOpen className="h-3.5 w-3.5" /> 查看我的题单
             </Button>
           </Link>
         </Panel>

@@ -41,7 +41,10 @@ export function Problems() {
   const [query, setQuery] = useState('')
   const [difficulty, setDifficulty] = useState<'all' | Difficulty>('all')
   const [category, setCategory] = useState<string>(params.get('category') ?? 'all')
-  const [status, setStatus] = useState<StatusFilter>('all')
+  const [status, setStatus] = useState<StatusFilter>(() => {
+    const value = new URLSearchParams(window.location.search).get('status')
+    return value === 'solved' || value === 'unsolved' || value === 'favorite' ? value : 'all'
+  })
   const [sort, setSort] = useState<'default' | 'acceptance' | 'id'>('default')
   const [page, setPage] = useState(1)
   const [hideTags, setHideTags] = useState(() => {
@@ -130,7 +133,7 @@ export function Problems() {
       <PageHeader
         eyebrow="题库中心"
         title="选一道值得练的题"
-        description="默认按题号排列。每一行先给你作答状态、难度与通过率，再决定是否查看核心算法。"
+        description="一期仅支持 C（GCC）。默认按题号排列；游客可浏览题面和列表，提交与收藏需登录。"
         actions={
           <>
             <Button variant="secondary" onClick={randomProblem}>
@@ -139,9 +142,23 @@ export function Problems() {
             <Button variant="primary" onClick={() => navigate(`/problems/${dailyProblem.id}?from=problems`)}>
               <Flame className="h-4 w-4" /> 每日一题
             </Button>
+            <Badge tone="neutral">C ONLY</Badge>
           </>
         }
       />
+
+      <div className="mb-4 grid gap-3 sm:grid-cols-3">
+        {[
+          { key: 'all' as const, label: '全部题目', text: '按题号浏览题库', value: problems.length },
+          { key: 'favorite' as const, label: '我的题单', text: '收藏与复习题目', value: problems.filter((item) => isFavorite(item.id)).length },
+          { key: 'unsolved' as const, label: '待完成', text: '尚未通过的题目', value: problems.filter((item) => !isSolved(item.id)).length },
+        ].map((item) => (
+          <button key={item.key} onClick={() => { setStatus(item.key); setPage(1) }} className={cn('panel p-4 text-left transition hover:border-brand/30', status === item.key && 'border-brand/40 bg-brand/[0.05]')}>
+            <div className="flex items-center justify-between"><span className="text-[12px] font-medium text-ink">{item.label}</span><span className="font-mono text-[14px] text-brand-300">{item.value}</span></div>
+            <div className="mt-1 text-[10px] text-faint">{item.text}</div>
+          </button>
+        ))}
+      </div>
 
       <Panel className="mb-4 flex flex-col gap-3 border-brand/15 bg-brand/[0.04] px-4 py-3 sm:flex-row sm:items-center sm:justify-between">
         <div className="flex min-w-0 items-center gap-2.5">

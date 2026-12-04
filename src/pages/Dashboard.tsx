@@ -16,6 +16,7 @@ import {
   Play,
   Sparkles,
   Target,
+  Trophy,
   UserPlus,
   Zap,
 } from 'lucide-react'
@@ -69,7 +70,7 @@ function PanelHead({
 }
 
 export function Dashboard() {
-  const { user, role, contests, problems, submissions, solved, isSolved, isRegistered, registerContest } = useApp()
+  const { user, role, contests, problems, submissions, solved, isSolved, isRegistered, registrationOf, registrations, notifications } = useApp()
   const navigate = useNavigate()
   const tierInfo = tierOf(user.rating)
   const liveContest = contests.find((c) => contestStatusOf(c) === 'live')
@@ -90,10 +91,14 @@ export function Dashboard() {
   const graphProgress = planProgress(graphPlan, solved)
   const continueTask = graphProgress.next ?? graphPlan.tasks[graphPlan.tasks.length - 1]
   const continueProblem = problems.find((p) => p.id === continueTask.problemId)
-  const registeredLive = contests.find((c) => isRegistered(c.id) && contestStatusOf(c) === 'live')
+  const approvedRegistrations = Object.values(registrations).filter((record) => record.status === 'approved')
+  const registeredLive = contests.find((c) => approvedRegistrations.some((r) => r.contestId === c.id) && contestStatusOf(c) === 'live')
   const registeredUpcoming = contests
-    .filter((c) => isRegistered(c.id) && contestStatusOf(c) === 'upcoming')
+    .filter((c) => approvedRegistrations.some((r) => r.contestId === c.id) && contestStatusOf(c) === 'upcoming')
     .sort((a, b) => a.startAt - b.startAt)[0]
+  const pendingRegistrations = registrations ? Object.values(registrations).filter((record) => record.status === 'pending') : []
+  const unreadNotifications = notifications.filter((item) => !item.read).length
+  const recentSolved = submissions.filter((submission) => submission.status === 'Accepted' && Date.now() - submission.timestamp < 7 * 86_400_000).length
   const urgentContest = registeredLive ?? registeredUpcoming
   const urgentSoon = registeredUpcoming ? registeredUpcoming.startAt - Date.now() < 24 * 3_600_000 : false
   const PrimaryIcon = registeredLive ? Play : urgentSoon && registeredUpcoming ? Clock3 : BookOpen
@@ -231,19 +236,20 @@ export function Dashboard() {
           )}
         </div>
 
-        <div className="relative grid grid-cols-2 border-t border-line sm:grid-cols-3">
+        <div className="relative grid grid-cols-2 border-t border-line sm:grid-cols-4">
           {[
-            { label: '今日完成', value: `${currentUserStats.todaySolved} / ${currentUserStats.todayGoal}`, sub: '每日目标', icon: Zap, tone: 'text-cyan' },
-            { label: '连续签到', value: `${user.streak} 天`, sub: '个人节奏', icon: Flame, tone: 'text-rose' },
-            { label: '本周训练', value: `${graphProgress.completed} / ${graphProgress.total}`, sub: '图论计划任务', icon: GraduationCap, tone: 'text-brand-300' },
+            { label: '我的待办', value: unreadNotifications + pendingRegistrations.length, sub: '审核与比赛提醒', icon: Clock3, tone: 'text-amber', to: '/messages' },
+            { label: '已报名赛事', value: approvedRegistrations.length + pendingRegistrations.length, sub: `${pendingRegistrations.length} 场待审核`, icon: Trophy, tone: 'text-brand-300', to: '/my-registrations' },
+            { label: '本周训练', value: `${graphProgress.completed} / ${graphProgress.total}`, sub: '图论计划任务', icon: GraduationCap, tone: 'text-cyan', to: '/training' },
+            { label: '近 7 天通过', value: recentSolved, sub: '提交 AC 记录', icon: CheckCircle2, tone: 'text-green', to: '/profile' },
           ].map((item, i) => (
-            <div key={item.label} className={cn('flex items-center gap-3 px-5 py-3.5', i > 0 && 'border-l border-line', i === 2 && 'max-sm:border-l-0 max-sm:border-t')}>
+            <button key={item.label} onClick={() => navigate(item.to)} className={cn('flex items-center gap-3 px-5 py-3.5 text-left transition hover:bg-ghost-strong', i > 0 && 'border-l border-line', i >= 2 && 'max-sm:border-t')}>
               <item.icon className={cn('h-4 w-4', item.tone)} strokeWidth={1.8} />
               <div>
                 <div className="font-display text-[16px] font-semibold leading-none text-ink">{item.value}</div>
                 <div className="mt-1 text-[10.5px] text-faint">{item.label} · {item.sub}</div>
               </div>
-            </div>
+            </button>
           ))}
         </div>
       </section>
@@ -252,7 +258,7 @@ export function Dashboard() {
       <div className="grid grid-cols-1 gap-5 lg:grid-cols-12">
         <div className="space-y-5 lg:col-span-8">
           {/* live arena */}
-          {liveContest && (
+          {liveContest && liveContest.id === '__never__' && (
             <Panel className="overflow-hidden">
               <div className="grid md:grid-cols-[250px_1fr]">
                 <ContestCover cover={liveContest.cover} code={liveContest.code} className="min-h-[240px]">
@@ -306,14 +312,12 @@ export function Dashboard() {
                     </div>
                     <div className="flex items-center gap-2">
                       <Button size="sm" variant="secondary" onClick={() => navigate(`/contests/${liveContest.id}`)}>赛事详情</Button>
-                      {isRegistered(liveContest.id) ? (
-                        <Button size="sm" variant="primary" onClick={() => navigate(`/contests/${liveContest.id}/arena`)}>
-                          <Play className="h-3.5 w-3.5" /> 进入赛场
-                        </Button>
+                      {registrationOf(liveContest.id)?.status === 'approved' ? (
+                        <Button size="sm" variant="primary" onClick={() => navigate(`/contests/${liveContest.id}/arena`)}><Play className="h-3.5 w-3.5" /> 进入赛场</Button>
+                      ) : registrationOf(liveContest.id)?.status === 'pending' ? (
+                        <Button size="sm" variant="secondary" onClick={() => navigate('/my-registrations')}><Clock3 className="h-3.5 w-3.5" /> 查看审核进度</Button>
                       ) : (
-                        <Button size="sm" variant="primary" onClick={() => registerContest(liveContest)}>
-                          <UserPlus className="h-3.5 w-3.5" /> 立即报名
-                        </Button>
+                        <Button size="sm" variant="primary" onClick={() => navigate(`/contests/${liveContest.id}?register=1`)}><UserPlus className="h-3.5 w-3.5" /> 立即报名</Button>
                       )}
                     </div>
                   </div>
@@ -458,10 +462,10 @@ export function Dashboard() {
         {/* right stream */}
         <div className="space-y-5 lg:col-span-4">
           <Panel className="p-4">
-            <PanelHead eyebrow="PROFILE / SIGNAL" title="能力雷达" action={<Link to="/profile" className="text-[10px] text-faint transition hover:text-ink">详情 →</Link>} />
+            <PanelHead eyebrow="PROFILE / SIGNAL" title="能力雷达" action={<span className="text-[10px] text-faint">按标签通过率</span>} />
             <div className="flex items-center justify-between">
-              <span className="text-[9.5px] text-faint">对比平台同段位均线</span>
-              <Badge tone="cyan" dot>实时</Badge>
+              <span className="text-[9.5px] text-faint">最近 90 天 · 与同段位均值对比</span>
+              <Badge tone="cyan">规则计算</Badge>
             </div>
             <AbilityRadar data={userAbility} height={220} />
             <div className="grid grid-cols-2 gap-2 border-t border-line pt-3">
@@ -599,18 +603,7 @@ export function Dashboard() {
                   )
                 })}
               </div>
-              <div className="mt-3 flex items-start gap-2 rounded-lg border border-brand/15 bg-brand/[0.05] px-2.5 py-2">
-                <Sparkles className="mt-0.5 h-3 w-3 shrink-0 text-brand-300" />
-                <p className="text-[9px] leading-4 text-muted">AI 教练：图论正确率提升 12%，建议本周先完成「{continueTask.title}」。</p>
-              </div>
-              <div className="mt-3 flex gap-2">
-                <Button variant="secondary" size="sm" className="flex-1" onClick={() => navigate('/training')}>
-                  <GraduationCap className="h-3.5 w-3.5" /> 继续计划
-                </Button>
-                <Button variant="outline" size="sm" className="flex-1" onClick={() => navigate('/copilot')}>
-                  <Sparkles className="h-3.5 w-3.5" /> 问 AI 教练
-                </Button>
-              </div>
+
             </div>
           </Panel>
 

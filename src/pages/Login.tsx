@@ -64,7 +64,9 @@ export function Login() {
   const { authed, login, registerAccount, theme, toast } = useApp()
   const navigate = useNavigate()
   const [params] = useSearchParams()
-  const redirect = params.get('redirect') || '/dashboard'
+  const action = params.get('action')
+  const baseRedirect = params.get('redirect') || '/dashboard'
+  const redirect = action === 'register' ? `${baseRedirect}${baseRedirect.includes('?') ? '&' : '?'}register=1` : baseRedirect
   const [mode, setMode] = useState<Mode>(params.get('mode') === 'register' ? 'register' : 'login')
   const [errors, setErrors] = useState<Record<string, string>>({})
   const [legal, setLegal] = useState<'terms' | 'privacy' | null>(null)
@@ -184,7 +186,7 @@ export function Login() {
   }
 
   const titles: Record<Mode, { eyebrow: string; title: string; desc: string }> = {
-    login: { eyebrow: 'MEMBER ACCESS', title: '进入 NEXUS', desc: '登录后继续你的赛程、训练与 Rating 记录。' },
+    login: { eyebrow: 'MEMBER ACCESS', title: '进入 竞赛', desc: '登录后继续你的赛程、训练与 Rating 记录。' },
     register: { eyebrow: 'CREATE IDENTITY', title: '创建竞技身份', desc: '一个账号，接入题库、赛事与 AI 训练工作区。' },
     phone: { eyebrow: 'FAST PASS', title: '手机验证码登录', desc: '演示环境使用固定验证码，不发送真实短信。' },
     forgot: { eyebrow: 'RECOVERY', title: '找回密码', desc: '输入注册邮箱，我们会发送重置链接（演示）。' },
@@ -204,7 +206,7 @@ export function Login() {
             <Link to="/" className="flex items-center gap-2.5">
               <Logo size={32} />
               <span>
-                <span className="block font-display text-[17px] font-semibold leading-none tracking-[0.2em] text-white">NEXUS</span>
+                <span className="block font-display text-[17px] font-semibold leading-none tracking-[0.2em] text-white">竞赛</span>
                 <span className="mt-1 block font-mono text-[8px] uppercase tracking-[0.24em] text-white/35">Next Generation Arena</span>
               </span>
             </Link>
@@ -250,7 +252,7 @@ export function Login() {
             ))}
           </div>
           <div className="mt-4 flex items-center justify-between font-mono text-[8px] uppercase tracking-[0.18em] text-white/25">
-            <span>NEXUS Competition OS · v2.0</span>
+            <span>竞赛 校园竞赛平台</span>
             <span>No real authentication</span>
           </div>
         </div>
@@ -269,7 +271,7 @@ export function Login() {
           <div className="mb-8 flex items-center gap-3 lg:hidden">
             <Logo size={30} />
             <div>
-              <div className="font-display text-[15px] font-semibold tracking-[0.2em]">NEXUS</div>
+              <div className="font-display text-[15px] font-semibold tracking-[0.2em]">竞赛</div>
               <div className="font-mono text-[7.5px] uppercase tracking-[0.22em] text-faint">Next generation arena</div>
             </div>
           </div>
@@ -491,7 +493,7 @@ export function Login() {
           <div className="flex items-center gap-3">
             <button onClick={() => setLegal('terms')} className="transition hover:text-ink">用户协议</button>
             <button onClick={() => setLegal('privacy')} className="transition hover:text-ink">隐私政策</button>
-            <span className="text-faint">© 2026 NEXUS</span>
+            <span className="text-faint">© 2026 竞赛</span>
           </div>
         </footer>
       </main>
@@ -507,7 +509,7 @@ export function Login() {
         footer={<button onClick={() => setLegal(null)} className="rounded-lg bg-brand-gradient px-4 py-2 text-[12px] font-medium text-white">我已了解</button>}
       >
         <div className="space-y-3 text-[12px] leading-6 text-muted">
-          <p>1. NEXUS 演示环境不收集真实身份信息，所有账号、赛事、提交与 AI 对话均为模拟数据，仅保存在浏览器当前会话。</p>
+          <p>1. 竞赛 演示环境不收集真实身份信息，所有账号、赛事、提交与 AI 对话均为模拟数据，仅保存在浏览器当前会话。</p>
           <p>2. 平台示例协议用于展示产品交互，不构成真实服务承诺、数据处理协议或隐私声明。</p>
           <p>3. 接入真实服务时，应补充账号安全、未成年人保护、数据跨境、内容审核与赛事反作弊条款。</p>
           <p>4. 如需清理演示状态，可在管理控制台的系统设置中执行「重置演示数据」，或清除浏览器 localStorage。</p>

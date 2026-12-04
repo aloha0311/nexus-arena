@@ -3,6 +3,10 @@ import {
   GraduationCap,
   LayoutDashboard,
   LibraryBig,
+  LayoutList,
+  ClipboardList,
+  MessageSquare,
+  UsersRound,
   ShieldCheck,
   Sparkles,
   Swords,
@@ -21,13 +25,12 @@ const mainNav = [
   { to: '/dashboard', label: '首页', icon: LayoutDashboard, end: true },
   { to: '/contests', label: '竞赛中心', icon: Swords },
   { to: '/problems', label: '题库中心', icon: LibraryBig },
-  { to: '/training', label: '训练中心', icon: GraduationCap },
+  { to: '/training', label: '学习计划', icon: LayoutList },
   { to: '/rankings', label: '排行榜', icon: Trophy },
 ]
 
 const secondaryNav = [
-  { to: '/copilot', label: 'AI Copilot', icon: Sparkles, tag: 'DEMO' },
-  { to: '/profile', label: '个人中心', icon: UserRound },
+  { to: '/my-teams', label: '组队与队伍', icon: UsersRound },
 ]
 
 export function Sidebar({
@@ -37,7 +40,8 @@ export function Sidebar({
   mobileOpen: boolean
   onClose: () => void
 }) {
-  const { user, contests, role } = useApp()
+  const { user, contests, role, notifications, authed } = useApp()
+  const unreadCount = notifications.filter((item) => !item.read).length
   const { tier } = tierOf(user.rating)
   const liveCount = contests.filter((c) => Date.now() >= c.startAt && Date.now() < c.endAt).length
 
@@ -57,10 +61,10 @@ export function Sidebar({
             <Logo size={30} />
             <span>
               <span className="block font-display text-[16px] font-semibold leading-none tracking-[0.18em] text-ink">
-                NEXUS
+                竞赛
               </span>
               <span className="mt-1 block font-mono text-[8px] uppercase leading-none tracking-[0.24em] text-faint">
-                Arena OS · v2.0
+                校园竞赛平台
               </span>
             </span>
           </Link>
@@ -109,63 +113,47 @@ export function Sidebar({
             ))}
           </nav>
 
-          <div className="my-4 h-px bg-ghost-strong" />
-          <div className="mono-label mb-2 px-3">智能与个人</div>
-          <nav className="space-y-1">
-            {secondaryNav.map((item) => (
-              <NavLink
-                key={item.to}
-                to={item.to}
-                onClick={onClose}
-                className={({ isActive }) =>
-                  cn(
-                    'group relative flex items-center gap-3 rounded-xl px-3 py-2.5 text-[13px] transition duration-200',
-                    item.to === '/copilot'
-                      ? 'border border-brand/25 bg-gradient-to-r from-brand/[0.14] to-cyan/[0.04] text-ink hover:border-brand/45 hover:from-brand/[0.2]'
-                      : isActive
-                        ? 'bg-gradient-to-r from-brand/[0.18] via-brand/[0.06] to-transparent text-ink'
-                        : 'text-muted hover:bg-ghost-strong hover:text-ink',
-                  )
-                }
-              >
-                {({ isActive }) => (
-                  <>
-                    {isActive && item.to !== '/copilot' && (
-                      <span className="absolute left-0 top-1/2 h-5 w-[2px] -translate-y-1/2 rounded-full bg-gradient-to-b from-brand to-cyan" />
-                    )}
-                    <item.icon className={cn('h-[17px] w-[17px]', item.to === '/copilot' ? 'text-brand-300' : isActive ? 'text-brand-300' : 'text-faint group-hover:text-muted')} strokeWidth={1.8} />
-                    <span className="font-medium">{item.label}</span>
-                    {item.tag && (
-                      <span className="ml-auto rounded border border-brand/25 bg-brand/10 px-1.5 py-0.5 font-mono text-[8px] tracking-wider text-brand-300">
-                        {item.tag}
-                      </span>
-                    )}
-                  </>
-                )}
-              </NavLink>
-            ))}
-          </nav>
+          {authed && (
+            <>
+            <div className="my-4 h-px bg-ghost-strong" />
+            <div className="mono-label mb-2 px-3">个人与消息</div>
+            <nav className="space-y-1">
+              {secondaryNav.map((item) => (
+                <NavLink
+                  key={item.to}
+                  to={item.to}
+                  onClick={onClose}
+                  className={({ isActive }) =>
+                    cn(
+                      'group relative flex items-center gap-3 rounded-xl px-3 py-2.5 text-[13px] transition duration-200',
+                      item.to === '/copilot'
+                        ? 'border border-brand/25 bg-gradient-to-r from-brand/[0.14] to-cyan/[0.04] text-ink hover:border-brand/45 hover:from-brand/[0.2]'
+                        : isActive
+                          ? 'bg-gradient-to-r from-brand/[0.18] via-brand/[0.06] to-transparent text-ink'
+                          : 'text-muted hover:bg-ghost-strong hover:text-ink',
+                    )
+                  }
+                >
+                  {({ isActive }) => (
+                    <>
+                      {isActive && item.to !== '/copilot' && (
+                        <span className="absolute left-0 top-1/2 h-5 w-[2px] -translate-y-1/2 rounded-full bg-gradient-to-b from-brand to-cyan" />
+                      )}
+                      <item.icon className={cn('h-[17px] w-[17px]', item.to === '/copilot' ? 'text-brand-300' : isActive ? 'text-brand-300' : 'text-faint group-hover:text-muted')} strokeWidth={1.8} />
+                      <span className="font-medium">{item.label}</span>
+                      {item.to === '/messages' && unreadCount > 0 && (
+                        <span className="ml-auto rounded-full bg-brand px-1.5 py-0.5 font-mono text-[8px] text-white">{unreadCount}</span>
+                      )}
+                    </>
+                  )}
+                </NavLink>
+              ))}
+            </nav>
+  
+  
+            </>
+          )}
 
-          <div className="mt-5 rounded-xl border border-line bg-ghost p-3">
-            <div className="flex items-center justify-between">
-              <span className="mono-label">判题集群</span>
-              <span className="flex items-center gap-1.5 text-[10px] text-green">
-                <span className="h-1.5 w-1.5 rounded-full bg-green shadow-[0_0_8px_rgba(0,220,166,.8)]" />
-                ONLINE
-              </span>
-            </div>
-            <div className="mt-2 flex items-end justify-between">
-              <div>
-                <div className="font-mono text-[11px] text-ink">12 ms</div>
-                <div className="text-[9px] text-faint">平均评测延迟</div>
-              </div>
-              <div className="flex h-5 items-end gap-0.5">
-                {[3, 5, 4, 7, 6, 9, 7, 10, 8, 12, 9, 11].map((h, i) => (
-                  <span key={i} className="w-0.5 rounded-sm bg-brand/50" style={{ height: `${h * 1.5}px` }} />
-                ))}
-              </div>
-            </div>
-          </div>
         </div>
 
         <div className="shrink-0 border-t border-line p-3">
@@ -190,22 +178,26 @@ export function Sidebar({
               <span className="ml-auto font-mono text-[8px] tracking-wider text-faint">PUBLIC</span>
             </Link>
           )}
-          <Link
-            to="/profile"
-            onClick={onClose}
-            className="group flex items-center gap-2.5 rounded-xl border border-line bg-ghost p-2.5 transition hover:border-line-strong hover:bg-ghost-strong"
-          >
-            <Avatar name={user.name} hue={user.hue} size="sm" isMe id={user.id} />
-            <div className="min-w-0 flex-1">
-              <div className="truncate text-[12px] font-medium text-ink">{user.name}</div>
-              <div className="mt-0.5 flex items-center gap-1.5 font-mono text-[9px] text-faint">
-                <span>@{user.handle}</span>
-                <span className="h-0.5 w-0.5 rounded-full bg-faint" />
-                <span style={{ color: tier.color }}>{tier.cn}</span>
+          {authed ? (
+            <Link
+              to="/profile"
+              onClick={onClose}
+              className="group flex items-center gap-2.5 rounded-xl border border-line bg-ghost p-2.5 transition hover:border-line-strong hover:bg-ghost-strong"
+            >
+              <Avatar name={user.name} hue={user.hue} size="sm" isMe id={user.id} />
+              <div className="min-w-0 flex-1">
+                <div className="truncate text-[12px] font-medium text-ink">{user.name}</div>
+                <div className="mt-0.5 flex items-center gap-1.5 font-mono text-[9px] text-faint">
+                  <span>@{user.handle}</span>
+                  <span className="h-0.5 w-0.5 rounded-full bg-faint" />
+                  <span style={{ color: tier.color }}>{tier.cn}</span>
+                </div>
               </div>
-            </div>
-            <RankSigil rating={user.rating} size={28} showTier={false} glow={false} />
-          </Link>
+              <RankSigil rating={user.rating} size={28} showTier={false} glow={false} />
+            </Link>
+          ) : (
+            <Link to="/login" onClick={onClose} className="flex items-center justify-center gap-2 rounded-xl bg-brand-gradient px-3 py-2.5 text-[12px] font-medium text-white transition hover:brightness-110">登录 / 注册</Link>
+          )}
         </div>
       </aside>
     </>

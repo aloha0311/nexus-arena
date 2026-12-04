@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
+import { useNavigate } from 'react-router-dom'
 import Editor from 'react-simple-code-editor'
 import { highlight, languages } from 'prismjs'
 import 'prismjs/components/prism-clike'
@@ -75,7 +76,8 @@ export function EditorConsole({
   resultOnly?: boolean
   onResultView?: () => void
 }) {
-  const { recordSubmission, toast } = useApp()
+  const { authed, recordSubmission, toast } = useApp()
+  const navigate = useNavigate()
   const [fontSize, setFontSize] = useState(13)
   const [highContrast, setHighContrast] = useState(false)
   const [consoleTab, setConsoleTab] = useState<ConsoleTab>('custom')
@@ -119,7 +121,7 @@ export function EditorConsole({
   const prismLang = langMeta[lang].prism
 
   const handleLangChange = (next: Lang) => {
-    const isTemplate = [starterCode.cpp, starterCode.python, starterCode.java, starterCode.javascript]
+    const isTemplate = [starterCode.c, starterCode.cpp, starterCode.python, starterCode.java, starterCode.javascript]
       .map((s) => s.trim())
       .includes(code.trim())
     setLang(next)
@@ -146,6 +148,11 @@ export function EditorConsole({
   }, [problem, customInput, onResultView])
 
   const handleSubmit = useCallback(() => {
+    if (!authed) {
+      toast('info', '登录后即可提交', '题面和编辑器可以预览，提交记录需要登录。')
+      navigate(`/login?redirect=${encodeURIComponent(`/problems/${problem.id}`)}&action=submit`)
+      return
+    }
     if (!code.trim()) {
       toast('warning', '代码为空', '先写一点代码，或恢复模板后再提交。')
       return
@@ -184,7 +191,7 @@ export function EditorConsole({
         }
       }, 2350),
     )
-  }, [code, lang, problem, judgeState, recordSubmission, toast, contestId, onResultView])
+  }, [authed, code, lang, problem, judgeState, navigate, recordSubmission, toast, contestId, onResultView])
 
   const applyExample = (index: number) => {
     setActiveExample(index)
@@ -228,7 +235,7 @@ export function EditorConsole({
             aria-label="编程语言"
           >
             {langOptions.map((l) => (
-              <option key={l.value} value={l.value}>{l.label}</option>
+              <option key={l.value} value={l.value} disabled={!l.enabled}>{l.label}</option>
             ))}
           </Select>
           <div className="hidden items-center gap-0.5 rounded-lg border border-line xl:flex">
@@ -252,17 +259,6 @@ export function EditorConsole({
           <button onClick={onOpenHistory} className="hidden rounded-lg p-2 text-faint transition hover:bg-ghost-strong hover:text-ink sm:block" title="提交记录" aria-label="提交记录">
             <History className="h-3.5 w-3.5" />
           </button>
-          {aiDisabled ? (
-            <button disabled title="本场比赛规则禁止使用 AI 生成服务" className="flex cursor-not-allowed items-center gap-1 rounded-lg border border-line px-2 py-1.5 text-[10.5px] text-faint opacity-50">
-              <ShieldOff className="h-3 w-3" />
-              <span className="hidden sm:inline">AI</span>
-            </button>
-          ) : (
-            <button onClick={onOpenAi} className="flex items-center gap-1 rounded-lg border border-brand/25 bg-brand/[0.1] px-2 py-1.5 text-[10.5px] text-brand-300 transition hover:bg-brand/[0.16]">
-              <Sparkles className="h-3 w-3" />
-              <span className="hidden sm:inline">AI</span>
-            </button>
-          )}
           <Button size="sm" variant="secondary" className="h-8 px-2.5" onClick={handleRun} loading={running} title="用当前代码运行题目示例，输出为示例回放">
             <Play className="h-3.5 w-3.5" /> 运行样例
           </Button>

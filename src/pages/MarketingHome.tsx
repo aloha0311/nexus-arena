@@ -91,10 +91,10 @@ function SectionHead({
 
 const legalCopy: Record<Exclude<LegalKind, null>, { title: string; body: string[] }> = {
   about: {
-    title: '关于 NEXUS',
+    title: '关于 竞赛',
     body: [
-      'NEXUS 是一个面向高校、算法竞赛选手、CTF 爱好者与赛事组织者的 AI Native 竞赛平台。产品以 OJ 为核心，连接赛事、训练、排名与 AI 助教。',
-      '当前页面是 NEXUS 2.0 的产品原型：所有用户、赛事、提交、排名与 AI 对话均为可交互的模拟数据，用于展示产品体验与信息架构。',
+      '竞赛 是一个面向高校、算法竞赛选手、CTF 爱好者与赛事组织者的 AI Native 竞赛平台。产品以 OJ 为核心，连接赛事、训练、排名与 AI 助教。',
+      '当前页面是 竞赛 2.0 的产品原型：所有用户、赛事、提交、排名与 AI 对话均为可交互的模拟数据，用于展示产品体验与信息架构。',
       '设计与工程目标：专业竞技氛围、编辑式信息布局、统一设计系统、为未来真实判题、认证与 AI 服务保留清晰接口。',
     ],
   },
@@ -190,8 +190,8 @@ export function MarketingHome() {
           <Link to="/" className="flex shrink-0 items-center gap-2.5">
             <Logo size={30} />
             <span>
-              <span className="block font-display text-[17px] font-semibold leading-none tracking-[0.22em] text-white">NEXUS</span>
-              <span className="mt-1 block font-mono text-[7.5px] uppercase leading-none tracking-[0.24em] text-white/35">Competition OS · v2.0</span>
+              <span className="block font-display text-[17px] font-semibold leading-none tracking-[0.22em] text-white">竞赛</span>
+              <span className="mt-1 block font-mono text-[7.5px] uppercase leading-none tracking-[0.24em] text-white/35">校园竞赛平台</span>
             </span>
           </Link>
 
@@ -243,7 +243,7 @@ export function MarketingHome() {
                   {item.label}
                 </a>
               ))}
-              <button onClick={() => { setMenuOpen(false); openLegal('about') }} className="rounded-lg px-2 py-2.5 text-left text-[12px] text-white/70">关于 NEXUS</button>
+              <button onClick={() => { setMenuOpen(false); openLegal('about') }} className="rounded-lg px-2 py-2.5 text-left text-[12px] text-white/70">关于 竞赛</button>
             </div>
             <div className="mt-3 flex gap-2 border-t border-white/10 pt-3">
               {authed ? (
@@ -382,7 +382,7 @@ export function MarketingHome() {
                 <div key={copy} className="flex items-center gap-8">
                   {[
                     `${liveContests.length} arenas running`,
-                    'NEXUS Open · Round 2 · 01:46:00',
+                    '竞赛 Open · Round 2 · 01:46:00',
                     '高校联赛 · 华东赛区 · 386 teams',
                     'RATING UPDATE · @aurora +32',
                     'JUDGE CLUSTER · 12ms',
@@ -408,7 +408,7 @@ export function MarketingHome() {
             index="01"
             eyebrow="Selected arenas / 2025–26"
             title="本季赛事，视野之内。"
-            description="从公开赛到高校联赛，从个人冲刺到团队协作。NEXUS 把赛程、规则、报名与实时战况放在同一个叙事里。"
+            description="从公开赛到高校联赛，从个人冲刺到团队协作。竞赛 把赛程、规则、报名与实时战况放在同一个叙事里。"
             action={
               <button onClick={() => go('/contests')} className="group inline-flex items-center gap-2 border-b border-line pb-1 text-[11px] text-muted transition hover:border-brand hover:text-ink">
                 查看全部赛程 <ArrowUpRight className="h-3.5 w-3.5 transition group-hover:-translate-y-0.5" />
@@ -776,7 +776,7 @@ export function MarketingHome() {
             index="03"
             eyebrow="Intelligence layer / AI native"
             title="不是聊天窗口，是你的算法副驾。"
-            description="NEXUS Copilot 读取题目、代码与训练记录，在正确的时机给出分层提示、复杂度诊断与下一步训练建议。"
+            description="竞赛 Copilot 读取题目、代码与训练记录，在正确的时机给出分层提示、复杂度诊断与下一步训练建议。"
             dark
             action={<Badge tone="brand">MOCK AI · 本地模拟</Badge>}
           />
@@ -958,7 +958,7 @@ export function MarketingHome() {
               <Link to="/" className="flex items-center gap-2.5">
                 <Logo size={32} />
                 <span>
-                  <span className="block font-display text-[16px] font-semibold tracking-[0.2em]">NEXUS</span>
+                  <span className="block font-display text-[16px] font-semibold tracking-[0.2em]">竞赛</span>
                   <span className="mt-1 block font-mono text-[7.5px] uppercase tracking-[0.22em] text-faint">Next generation competitive arena</span>
                 </span>
               </Link>
@@ -997,13 +997,13 @@ export function MarketingHome() {
                   <button onClick={() => go('/rankings')} className="block text-[11px] text-muted transition hover:text-ink">高校排行榜</button>
                   <button onClick={() => navigate('/admin/contests')} className="block text-[11px] text-muted transition hover:text-ink">赛事组织</button>
                   <button onClick={() => navigate(role === 'admin' ? '/admin/ai-author' : '/copilot')} className="block text-[11px] text-muted transition hover:text-ink">AI 出题助手</button>
-                  <button onClick={() => openLegal('about')} className="block text-[11px] text-muted transition hover:text-ink">关于 NEXUS</button>
+                  <button onClick={() => openLegal('about')} className="block text-[11px] text-muted transition hover:text-ink">关于 竞赛</button>
                 </div>
               </div>
               <div>
                 <div className="font-mono text-[8.5px] uppercase tracking-[0.18em] text-faint">联系</div>
                 <div className="mt-3 space-y-2 text-[11px] text-muted">
-                  <a href="mailto:support@nexus.arena" className="flex items-center gap-1.5 transition hover:text-ink"><Mail className="h-3 w-3" /> support@nexus.arena</a>
+                  <a href="mailto:support@competition.edu.cn" className="flex items-center gap-1.5 transition hover:text-ink"><Mail className="h-3 w-3" /> support@competition.edu.cn</a>
                   <span className="flex items-center gap-1.5"><MapPin className="h-3 w-3" /> 上海 · 徐汇</span>
                   <span className="flex items-center gap-1.5 text-faint"><ShieldCheck className="h-3 w-3" /> 高校合作 / 赛事共建</span>
                 </div>
@@ -1012,7 +1012,7 @@ export function MarketingHome() {
           </div>
 
           <div className="flex flex-col gap-3 pt-6 text-[9px] text-faint sm:flex-row sm:items-center sm:justify-between">
-            <span className="font-mono uppercase tracking-[0.14em]">© 2026 NEXUS Competition OS. All rights reserved.</span>
+            <span className="font-mono uppercase tracking-[0.14em]">© 2026 竞赛 校园竞赛平台. All rights reserved.</span>
             <div className="flex items-center gap-3">
               <span className="font-mono uppercase tracking-[0.12em]">Prototype · Simulated data · No real authentication</span>
               <ThemeToggle compact />
@@ -1026,7 +1026,7 @@ export function MarketingHome() {
         onClose={() => setLegal(null)}
         size="md"
         title={legal ? legalCopy[legal].title : ''}
-        description="NEXUS 2.0 原型说明"
+        description="竞赛 2.0 原型说明"
         footer={<Button variant="primary" onClick={() => setLegal(null)}>我已了解</Button>}
       >
         <div className="space-y-3 text-[12px] leading-6 text-muted">

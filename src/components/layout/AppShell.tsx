@@ -7,6 +7,8 @@ import { CommandPalette } from './CommandPalette'
 import { ToastHost } from '../ui/Toast'
 
 export function AppShell() {
+  // Student shell intentionally uses the campus white-blue theme.
+  if (typeof document !== 'undefined') document.documentElement.dataset.theme = 'light'
   const [navOpen, setNavOpen] = useState(false)
   const [commandOpen, setCommandOpen] = useState(false)
   const location = useLocation()
@@ -28,7 +30,7 @@ export function AppShell() {
   }, [])
 
   return (
-    <div className="app-bg app-quiet min-h-screen">
+    <div className="student-theme app-bg app-quiet min-h-screen bg-bg text-ink">
       <a
         href="#main-content"
         className="sr-only focus:not-sr-only focus:fixed focus:left-4 focus:top-4 focus:z-[300] focus:rounded-lg focus:border focus:border-brand/40 focus:bg-surface focus:px-4 focus:py-2 focus:text-sm focus:text-ink focus:shadow-xl"
@@ -50,11 +52,11 @@ export function AppShell() {
         </main>
         <footer className="mx-auto w-full max-w-[1480px] px-4 pb-8 pt-2 sm:px-6 lg:px-8">
           <div className="flex flex-col gap-2 border-t border-line pt-5 font-mono text-[9px] uppercase tracking-[0.16em] text-faint sm:flex-row sm:items-center sm:justify-between">
-            <span>NEXUS · 竞赛平台</span>
+            <span>竞赛 · 校园竞赛平台</span>
             <span className="flex items-center gap-3">
               <span>演示数据环境</span>
               <span className="text-white/15">/</span>
-              <span>非真实评测与 AI 推理</span>
+              <span>演示判题与模拟数据</span>
             </span>
           </div>
         </footer>

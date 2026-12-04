@@ -1,4 +1,4 @@
-import { useMemo, useState } from 'react'
+import { useEffect, useMemo, useState } from 'react'
 import { Link, useNavigate, useParams, useSearchParams } from 'react-router-dom'
 import {
   ArrowLeft,
@@ -33,18 +33,24 @@ import { Panel } from '../components/ui/Panel'
 
 export function ContestArena() {
   const { id } = useParams()
-  const { contests, problems, submissions, user, isRegistered, registerContest, toast } = useApp()
+  const { contests, problems, submissions, user, registrationOf, registerContest, toast } = useApp()
   const navigate = useNavigate()
   const [searchParams] = useSearchParams()
   const now = useNow()
   const contest = contests.find((c) => c.id === id)
-  const [lang, setLang] = useState<Lang>('cpp')
-  const [codes, setCodes] = useState<Record<number, string>>({})
+  const [lang, setLang] = useState<Lang>('c')
+  const [codes, setCodes] = useState<Record<number, string>>(() => {
+    try { return JSON.parse(localStorage.getItem('nexus.drafts.v1') ?? '{}') as Record<number, string> } catch { return {} }
+  })
   const [mobileView, setMobileView] = useState<'problem' | 'code' | 'result'>('problem')
   const [boardOpen, setBoardOpen] = useState(false)
   const [announceOpen, setAnnounceOpen] = useState(false)
   const [historyOpen, setHistoryOpen] = useState(false)
   const [leaveOpen, setLeaveOpen] = useState(false)
+
+  useEffect(() => {
+    try { localStorage.setItem('nexus.drafts.v1', JSON.stringify(codes)) } catch { /* ignore */ }
+  }, [codes])
 
   const contestProblems = useMemo(
     () => (contest ? contest.problemIds.map((pid) => problems.find((p) => p.id === pid)).filter(Boolean) : []),
@@ -89,7 +95,9 @@ export function ContestArena() {
   }
 
   const status = contestStatusOf(contest)
-  const registered = isRegistered(contest.id)
+  const registration = registrationOf(contest.id)
+  const approved = registration?.status === 'approved' || registration?.status === 'completed'
+  const registered = Boolean(registration)
   const live = status === 'live' && now < contest.endAt
   const remaining = Math.max(0, contest.endAt - now)
   const hh = Math.floor(remaining / 3_600_000)
@@ -97,7 +105,7 @@ export function ContestArena() {
   const ss = Math.floor((remaining % 60_000) / 1000)
   const timerText = `${String(hh).padStart(2, '0')}:${String(mm).padStart(2, '0')}:${String(ss).padStart(2, '0')}`
 
-  const blocked = !registered || !live || contest.ctfPreview || !selected
+  const blocked = !approved || !live || contest.ctfPreview || !selected
   if (blocked) {
     return (
       <div className="app-bg flex min-h-screen items-center justify-center p-4">
@@ -115,9 +123,17 @@ export function ContestArena() {
                 ? 'CTF 预览场暂不开放工作台，当前仅提供架构与预约。'
                 : !registered
                   ? '进入竞赛工作台需要先完成报名。'
-                  : status === 'upcoming'
-                    ? '比赛尚未开始，题目与工作台将在开赛后解锁。'
-                    : '比赛已结束，无法再进入工作台。'}
+                  : registration?.status === 'pending'
+                    ? '报名正在审核中，审核通过且开赛后才能进入赛场。'
+                    : registration?.status === 'rejected'
+                      ? '报名已被驳回，请返回赛事详情查看原因并重新提交。'
+                      : registration?.status === 'withdrawn'
+                        ? '报名已撤回，请在报名截止前重新报名。'
+                        : status === 'upcoming'
+                          ? '报名已通过，比赛尚未开始，题目与工作台将在开赛后解锁。'
+                          : status === 'ended'
+                            ? '比赛已结束，请从赛事详情进入战报与补题。'
+                            : '当前无法进入竞赛工作台。'}
             </p>
 
             <div className="mt-4 rounded-xl border border-line bg-ghost p-3.5">
@@ -148,13 +164,11 @@ export function ContestArena() {
                 <ArrowLeft className="h-4 w-4" /> 返回赛事详情
               </Button>
               {!registered && status !== 'ended' && !contest.ctfPreview && (
-                <Button variant="primary" onClick={() => registerContest(contest)}>
-                  报名并进入工作台
-                </Button>
+                <Button variant="primary" onClick={() => navigate(`/contests/${contest.id}?register=1`)}>前往报名</Button>
               )}
-              {registered && status === 'upcoming' && (
-                <Button variant="success" disabled>已报名 · 等待开赛</Button>
-              )}
+              {registration?.status === 'pending' && <Button variant="secondary" onClick={() => navigate('/my-registrations')}>查看审核进度</Button>}
+              {(registration?.status === 'rejected' || registration?.status === 'withdrawn') && <Button variant="primary" onClick={() => navigate(`/contests/${contest.id}?register=1`)}>修改后重报</Button>}
+              {registration?.status === 'approved' && status === 'upcoming' && <Button variant="success" disabled>报名已通过 · 等待开赛</Button>}
             </div>
             <p className="mt-4 text-[9px] text-faint">演示环境：报名与评测仅在当前会话生效。</p>
           </div>
@@ -212,13 +226,7 @@ export function ContestArena() {
               {contest.announcements.length}
             </span>
           </Button>
-          <button
-            disabled
-            title="本场比赛规则禁止使用 AI 生成服务"
-            className="hidden items-center gap-1.5 rounded-lg border border-line px-2.5 py-1.5 text-[10px] text-faint opacity-60 lg:flex"
-          >
-            <ShieldOff className="h-3.5 w-3.5" /> AI 已禁用
-          </button>
+
         </div>
       </header>
 

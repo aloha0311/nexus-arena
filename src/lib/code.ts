@@ -1,13 +1,21 @@
 import type { Lang } from './types'
 
-export const langOptions: { value: Lang; label: string; short: string }[] = [
-  { value: 'cpp', label: 'C++ 17', short: 'C++' },
-  { value: 'python', label: 'Python 3.10', short: 'Python' },
-  { value: 'java', label: 'Java 21', short: 'Java' },
-  { value: 'javascript', label: 'JavaScript (Node)', short: 'JS' },
+export const langOptions: { value: Lang; label: string; short: string; enabled: boolean }[] = [
+  { value: 'c', label: 'C (GCC)', short: 'C', enabled: true },
+  { value: 'cpp', label: 'C++ 17（二期）', short: 'C++', enabled: false },
+  { value: 'python', label: 'Python 3.10（二期）', short: 'Python', enabled: false },
+  { value: 'java', label: 'Java 21（二期）', short: 'Java', enabled: false },
+  { value: 'javascript', label: 'JavaScript（二期）', short: 'JS', enabled: false },
 ]
 
 export const starterCode: Record<Lang, string> = {
+  c: `#include <stdio.h>
+
+int main(void) {
+    // TODO: 在这里实现你的解法
+
+    return 0;
+}`,
   cpp: `#include <bits/stdc++.h>
 using namespace std;
 
@@ -48,5 +56,5 @@ const input = fs.readFileSync(0, 'utf8').trim().split('\\n');
 }
 
 export function codeFilename(lang: Lang) {
-  return `main.${lang === 'cpp' ? 'cpp' : lang === 'python' ? 'py' : lang === 'java' ? 'java' : 'js'}`
+  return `main.${lang === 'c' ? 'c' : lang === 'cpp' ? 'cpp' : lang === 'python' ? 'py' : lang === 'java' ? 'java' : 'js'}`
 }

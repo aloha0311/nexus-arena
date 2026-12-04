@@ -28,6 +28,7 @@ const statusTone: Record<AdminRegistration['status'], 'green' | 'amber' | 'rose'
   已通过: 'green',
   待审核: 'amber',
   已拒绝: 'rose',
+  已撤回: 'amber',
 }
 
 type Tab = 'queue' | 'all' | 'teams'

@@ -1,8 +1,18 @@
 export type Difficulty = 'Easy' | 'Medium' | 'Hard'
 
+/** individual / team 为一期赛制；university 兼容旧数据；ctf 仅保留代码，学生端隐藏。 */
 export type ContestType = 'individual' | 'team' | 'university' | 'ctf'
 
 export type ContestStatus = 'live' | 'upcoming' | 'ended'
+
+/** 赛事来源：官方举办 / 老师带队 / 老师自办 */
+export type ContestSource = 'official' | 'teacher-led' | 'teacher-hosted'
+
+/** 正式赛 / 模拟赛 */
+export type ContestForm = 'official' | 'simulation'
+
+/** 报名方式：直接报名 / 需审核 */
+export type RegistrationMode = 'auto' | 'manual'
 
 export type Verdict =
   | 'Accepted'
@@ -13,7 +23,7 @@ export type Verdict =
   | 'Pending'
   | 'Judging'
 
-export type Lang = 'cpp' | 'python' | 'java' | 'javascript'
+export type Lang = 'c' | 'cpp' | 'python' | 'java' | 'javascript'
 
 export interface Example {
   input: string
@@ -78,7 +88,10 @@ export interface Contest {
   registerBy: number
   participantCount: number
   capacity?: number
+  /** 兼容旧字段，等同 teamMax */
   teamSize?: number
+  teamMin?: number
+  teamMax?: number
   cover: string
   tags: string[]
   description: string
@@ -96,12 +109,54 @@ export interface Contest {
   ratingMultiplier?: number
   /** 赛中报名的 Rating 系数，例如 0.75 */
   lateRatingMultiplier?: number
+  /** 赛事来源，缺省按官方举办处理 */
+  source?: ContestSource
+  /** 正式赛或模拟赛，缺省按正式赛处理 */
+  form?: ContestForm
+  /** 审核方式，缺省按直接报名处理 */
+  registrationMode?: RegistrationMode
+  /** 老师带队 / 老师自办赛事展示 */
+  guidanceTeacher?: string
+  /** 是否计入 Rating，模拟赛固定 false */
+  rated?: boolean
+}
+
+/** 报名状态机 */
+export type RegistrationStatus = 'pending' | 'approved' | 'rejected' | 'withdrawn' | 'completed'
+
+/** 报名时保存的学籍资料快照，姓名 / 学校等注册信息自动复用。 */
+export interface RegistrationProfile {
+  name: string
+  school: string
+  studentNo: string
+  college: string
+  major: string
+  grade: string
+  phone: string
+  email: string
 }
 
 export interface Registration {
+  id: string
   contestId: string
+  contestTitle: string
+  playerId: string
+  handle: string
+  /** 兼容后台展示 */
+  name: string
+  school: string
+  profile: RegistrationProfile
+  type: 'individual' | 'team'
+  teamId?: string
   teamName?: string
+  teammateNames?: string[]
   at: number
+  updatedAt: number
+  status: RegistrationStatus
+  reviewMode: RegistrationMode
+  rejectReason?: string
+  /** 模拟赛不占正式赛事名额，不计 Rating */
+  simulation?: boolean
 }
 
 export interface Player {
@@ -118,6 +173,12 @@ export interface Player {
   country?: string
   hue: number
   contests?: number
+  studentNo?: string
+  college?: string
+  major?: string
+  grade?: string
+  phone?: string
+  email?: string
 }
 
 export interface Submission {
@@ -217,5 +278,80 @@ export interface AdminRegistration {
   school: string
   team?: string
   at: number
-  status: '待审核' | '已通过' | '已拒绝'
+  status: '待审核' | '已通过' | '已拒绝' | '已撤回'
+  registrationType?: 'individual' | 'team'
+  profile?: RegistrationProfile
+  contestSource?: ContestSource
+  registrationMode?: RegistrationMode
+  rejectReason?: string
+  reviewedAt?: number
+  reviewedBy?: string
+}
+
+export interface CompetitionTeamMember {
+  playerId: string
+  name: string
+  handle: string
+  school: string
+  role: 'leader' | 'member'
+  joinedAt: number
+}
+
+export interface CompetitionTeam {
+  id: string
+  contestId: string
+  name: string
+  leaderId: string
+  inviteCode: string
+  createdAt: number
+  members: CompetitionTeamMember[]
+  status?: 'recruiting' | 'ready' | 'submitted' | 'locked'
+}
+
+export interface AppNotification {
+  id: string
+  kind: 'registration' | 'team' | 'contest' | 'system'
+  title: string
+  body: string
+  at: number
+  read: boolean
+  href?: string
+  contestId?: string
+}
+/** 教师端发布赛事配置后，学生端消费的稳定接口契约。 */
+export interface ContestConfigDTO {
+  contestId: string
+  title: string
+  source: ContestSource
+  form: ContestForm
+  type: Extract<ContestType, 'individual' | 'team'>
+  registrationMode: RegistrationMode
+  guidanceTeacher?: string
+  registerBy: number
+  startAt: number
+  endAt: number
+  capacity?: number
+  teamMin: number
+  teamMax: number
+  rated: boolean
+  published: boolean
+}
+
+/** 教师端处理报名后回写学生端的状态变更。 */
+export interface RegistrationReviewDTO {
+  registrationId: string
+  contestId: string
+  status: RegistrationStatus
+  rejectReason?: string
+  reviewedBy: string
+  reviewedAt: number
+}
+
+/** 组队变更事件，教师端可只订阅不直接修改学生队伍。 */
+export interface TeamChangeDTO {
+  teamId: string
+  contestId: string
+  action: 'created' | 'member-joined' | 'member-left' | 'member-removed' | 'captain-transferred' | 'disbanded' | 'submitted' | 'locked'
+  playerId: string
+  at: number
 }

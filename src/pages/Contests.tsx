@@ -47,7 +47,7 @@ const typeLabel: Record<ContestType, string> = {
   ctf: 'CTF 攻防',
 }
 
-type View = 'discover' | 'mine' | 'history'
+type View = 'discover' | 'mine' | 'simulation' | 'history'
 type Sort = 'deadline' | 'start' | 'popular'
 
 const FILTER_KEY = 'nexus.contests.filters'
@@ -56,12 +56,14 @@ const SCROLL_KEY = 'nexus.contests.scroll'
 interface Filters {
   view: View
   query: string
-  type: 'all' | ContestType
+  type: 'all' | Extract<ContestType, 'individual' | 'team'>
+  source: 'all' | 'official' | 'teacher-led' | 'teacher-hosted'
+  registrationMode: 'all' | 'auto' | 'manual'
   difficulty: 'all' | Difficulty
   sort: Sort
 }
 
-const defaultFilters: Filters = { view: 'discover', query: '', type: 'all', difficulty: 'all', sort: 'deadline' }
+const defaultFilters: Filters = { view: 'discover', query: '', type: 'all', source: 'all', registrationMode: 'all', difficulty: 'all', sort: 'deadline' }
 
 function readFilters(): Filters {
   try {
@@ -74,10 +76,11 @@ function readFilters(): Filters {
 }
 
 export function Contests() {
-  const { contests, registrations, role, isRegistered } = useApp()
+  const { contests: allContests, registrations, role, isRegistered, registrationOf } = useApp()
+  const contests = useMemo(() => allContests.filter((c) => c.type !== 'ctf' && c.type !== 'university'), [allContests])
   const navigate = useNavigate()
   const [filters, setFilters] = useState<Filters>(readFilters)
-  const { view, query, type, difficulty, sort } = filters
+  const { view, query, type, source, registrationMode, difficulty, sort } = filters
 
   useEffect(() => {
     try {
@@ -105,10 +108,11 @@ export function Contests() {
 
   const counts = useMemo(() => {
     const mine = contests.filter((c) => registrations[c.id])
-    const ended = contests.filter((c) => contestStatusOf(c) === 'ended')
+    const ended = contests.filter((c) => contestStatusOf(c) === 'ended' && c.form !== 'simulation')
     return {
-      discover: contests.filter((c) => contestStatusOf(c) !== 'ended').length,
+      discover: contests.filter((c) => contestStatusOf(c) !== 'ended' && c.form !== 'simulation').length,
       mine: mine.length,
+      simulation: contests.filter((c) => c.form === 'simulation').length,
       history: ended.length,
     }
   }, [contests, registrations])
@@ -133,10 +137,13 @@ export function Contests() {
     const q = query.trim().toLowerCase()
     let list = contests.filter((c) => {
       const status = contestStatusOf(c)
-      if (view === 'discover' && status === 'ended') return false
+      if (view === 'discover' && (status === 'ended' || c.form === 'simulation')) return false
       if (view === 'mine' && !registrations[c.id]) return false
-      if (view === 'history' && status !== 'ended') return false
+      if (view === 'simulation' && c.form !== 'simulation') return false
+      if (view === 'history' && (status !== 'ended' || c.form === 'simulation')) return false
       if (type !== 'all' && c.type !== type) return false
+      if (source !== 'all' && (c.source ?? 'official') !== source) return false
+      if (registrationMode !== 'all' && (c.registrationMode ?? 'auto') !== registrationMode) return false
       if (difficulty !== 'all' && c.difficulty !== difficulty) return false
       if (q && !`${c.title} ${c.subtitle} ${c.organizer} ${c.tags.join(' ')} ${c.code}`.toLowerCase().includes(q)) return false
       return true
@@ -149,10 +156,12 @@ export function Contests() {
       return aDeadline - bDeadline || a.startAt - b.startAt
     })
     return list
-  }, [contests, difficulty, query, registrations, sort, type, view])
+  }, [contests, difficulty, query, registrations, registrationMode, sort, source, type, view])
 
   const activeChips = [
-    type !== 'all' ? { key: 'type', label: `类型：${type === 'team' ? '团队赛' : type === 'individual' ? '个人赛' : type === 'university' ? '高校赛' : 'CTF'}` } : null,
+    type !== 'all' ? { key: 'type', label: `赛制：${type === 'team' ? '团队赛' : '个人赛'}` } : null,
+    source !== 'all' ? { key: 'source', label: `来源：${source === 'official' ? '官方举办' : source === 'teacher-led' ? '老师带队' : '老师自办'}` } : null,
+    registrationMode !== 'all' ? { key: 'registrationMode', label: `报名：${registrationMode === 'auto' ? '直接报名' : '需审核'}` } : null,
     difficulty !== 'all' ? { key: 'difficulty', label: `难度：${difficulty === 'Easy' ? '简单' : difficulty === 'Medium' ? '中等' : '困难'}` } : null,
     query.trim() ? { key: 'query', label: `搜索：“${query.trim()}”` } : null,
   ].filter(Boolean) as { key: string; label: string }[]
@@ -161,24 +170,32 @@ export function Contests() {
   const clearAll = () => setFilters({ ...defaultFilters, view })
 
   const notices = useMemo(() => {
-    return Object.keys(registrations)
-      .map((id) => contests.find((c) => c.id === id))
+    return Object.values(registrations)
+      .filter((r) => ['pending', 'approved'].includes(r.status))
+      .map((r) => contests.find((c) => c.id === r.contestId))
       .filter((c): c is Contest => Boolean(c) && contestStatusOf(c!) !== 'ended')
       .sort((a, b) => a.startAt - b.startAt)
       .slice(0, 1)
   }, [contests, registrations])
 
   const featureStatus = feature ? contestStatusOf(feature) : 'ended'
-  const featureState = feature ? registrationStateOf(feature, isRegistered(feature.id)) : 'closed'
+  const featureRecord = feature ? registrationOf(feature.id) : undefined
+  const featureState = feature ? featureRecord?.status === 'pending' ? 'pending' : featureRecord?.status === 'rejected' ? 'rejected' : featureRecord?.status === 'withdrawn' ? 'withdrawn' : registrationStateOf(feature, isRegistered(feature.id)) : 'closed'
   const featureHref = feature
-    ? featureState === 'registered-live'
+    ? featureState === 'pending'
+      ? '/my-registrations'
+      : featureState === 'registered-live'
       ? `/contests/${feature.id}/arena`
       : featureState === 'open' || featureState === 'late-open'
         ? `/contests/${feature.id}?register=1`
         : `/contests/${feature.id}`
     : '#'
   const featureCta =
-    featureState === 'registered-live'
+    featureState === 'pending'
+      ? '查看审核进度'
+      : featureState === 'rejected' || featureState === 'withdrawn'
+        ? '修改后重报'
+        : featureState === 'registered-live'
       ? '进入赛场'
       : featureState === 'registered-prep'
         ? '查看准备'
@@ -343,14 +360,16 @@ export function Contests() {
             <div className="min-w-0">
               <div className="truncate text-[12.5px] font-medium text-ink">{notices[0].title}</div>
               <div className="mt-0.5 text-[11px] text-muted">
-                {contestStatusOf(notices[0]) === 'live'
-                  ? '正在进行 · 你已报名，可直接进入赛场'
-                  : `已报名 · ${fmtDate(notices[0].startAt)} ${fmtTime(notices[0].startAt)} 开赛`}
+                {registrationOf(notices[0].id)?.status === 'pending'
+                  ? '报名审核中 · 审核通过后才能进入赛场'
+                  : contestStatusOf(notices[0]) === 'live'
+                    ? '正在进行 · 报名已通过，可进入赛场'
+                    : `报名已通过 · ${fmtDate(notices[0].startAt)} ${fmtTime(notices[0].startAt)} 开赛`}
               </div>
             </div>
           </div>
-          <Button size="sm" variant="primary" className="shrink-0" onClick={() => navigate(contestStatusOf(notices[0]) === 'live' ? `/contests/${notices[0].id}/arena` : `/contests/${notices[0].id}`)}>
-            {contestStatusOf(notices[0]) === 'live' ? '进入赛场' : '查看准备事项'}
+          <Button size="sm" variant="primary" className="shrink-0" onClick={() => navigate(registrationOf(notices[0].id)?.status === 'pending' ? '/my-registrations' : contestStatusOf(notices[0]) === 'live' ? `/contests/${notices[0].id}/arena` : `/contests/${notices[0].id}`)}>
+            {registrationOf(notices[0].id)?.status === 'pending' ? '查看审核进度' : contestStatusOf(notices[0]) === 'live' ? '进入赛场' : '查看准备事项'}
           </Button>
         </Panel>
       )}
@@ -360,6 +379,7 @@ export function Contests() {
           tabs={[
             { key: 'discover', label: '发现赛事', count: counts.discover },
             { key: 'mine', label: '我的赛程', count: counts.mine },
+            { key: 'simulation', label: '模拟赛', count: counts.simulation },
             { key: 'history', label: '历史赛事', count: counts.history },
           ]}
           value={view}
@@ -377,11 +397,20 @@ export function Contests() {
             />
           </div>
           <Select value={type} onChange={(e) => patch({ type: e.target.value as Filters['type'] })} className="h-9 w-[108px] text-[11.5px]" aria-label="赛事类型">
-            <option value="all">全部类型</option>
+            <option value="all">全部赛制</option>
             <option value="individual">个人赛</option>
             <option value="team">团队赛</option>
-            <option value="university">高校赛</option>
-            <option value="ctf">CTF</option>
+          </Select>
+          <Select value={source} onChange={(e) => patch({ source: e.target.value as Filters['source'] })} className="h-9 w-[118px] text-[11.5px]" aria-label="赛事来源">
+            <option value="all">全部来源</option>
+            <option value="official">官方举办</option>
+            <option value="teacher-led">老师带队</option>
+            <option value="teacher-hosted">老师自办</option>
+          </Select>
+          <Select value={registrationMode} onChange={(e) => patch({ registrationMode: e.target.value as Filters['registrationMode'] })} className="h-9 w-[112px] text-[11.5px]" aria-label="报名方式">
+            <option value="all">全部报名</option>
+            <option value="auto">直接报名</option>
+            <option value="manual">需审核</option>
           </Select>
           <Select value={difficulty} onChange={(e) => patch({ difficulty: e.target.value as Filters['difficulty'] })} className="h-9 w-[100px] text-[11.5px]" aria-label="难度">
             <option value="all">全部难度</option>

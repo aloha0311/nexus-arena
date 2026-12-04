@@ -14,6 +14,10 @@ import { Training } from './pages/Training'
 import { Copilot } from './pages/Copilot'
 import { Rankings } from './pages/Rankings'
 import { Profile } from './pages/Profile'
+import { Messages } from './pages/Messages'
+import { MyRegistrations } from './pages/MyRegistrations'
+import { MyTeams } from './pages/MyTeams'
+import { TeamSquare } from './pages/TeamSquare'
 import { AdminOverview } from './pages/admin/AdminOverview'
 import { AdminContests } from './pages/admin/AdminContests'
 import { AdminProblems } from './pages/admin/AdminProblems'
@@ -33,6 +37,14 @@ export default function App() {
       <Route path="/" element={<MarketingHome />} />
       <Route path="/login" element={<Login />} />
 
+      <Route element={<AppShell />}>
+        <Route path="contests" element={<Contests />} />
+        <Route path="contests/:id" element={<ContestDetail />} />
+        <Route path="problems" element={<Problems />} />
+        <Route path="problems/:id" element={<ProblemWorkspace />} />
+        <Route path="rankings" element={<Rankings />} />
+      </Route>
+
       <Route
         element={
           <RequireAuth>
@@ -41,13 +53,13 @@ export default function App() {
         }
       >
         <Route path="dashboard" element={<Dashboard />} />
-        <Route path="contests" element={<Contests />} />
-        <Route path="contests/:id" element={<ContestDetail />} />
-        <Route path="problems" element={<Problems />} />
         <Route path="training" element={<Training />} />
         <Route path="copilot" element={<Copilot />} />
-        <Route path="rankings" element={<Rankings />} />
         <Route path="profile" element={<Profile />} />
+        <Route path="messages" element={<Messages />} />
+        <Route path="my-registrations" element={<MyRegistrations />} />
+        <Route path="my-teams" element={<MyTeams />} />
+        <Route path="team-square" element={<MyTeams />} />
       </Route>
 
       <Route
@@ -55,14 +67,6 @@ export default function App() {
         element={
           <RequireAuth>
             <ContestArena />
-          </RequireAuth>
-        }
-      />
-      <Route
-        path="problems/:id"
-        element={
-          <RequireAuth>
-            <ProblemWorkspace />
           </RequireAuth>
         }
       />

@@ -68,6 +68,9 @@ export type RegistrationState =
   | 'registered-live'
   | 'registered-ended'
   | 'live-unregistered-closed'
+  | 'pending'
+  | 'rejected'
+  | 'withdrawn'
 
 /** 选手视角的报名状态：先判断是否已报名，再判断报名窗口。 */
 export function registrationStateOf(
@@ -101,6 +104,24 @@ export function registrationCopy(contest: Contest, state: RegistrationState) {
         label: '赛中报名',
         detail: `可在 ${fmtDateTime(contest.registerBy)} 前报名 · 赛中成绩 Rating ×${contest.lateRatingMultiplier ?? 0.75}，不计系数加成`,
         tone: 'amber' as const,
+      }
+    case 'pending':
+      return {
+        label: '查看审核进度',
+        detail: '报名已提交 · 审核通过后才可进入赛场',
+        tone: 'amber' as const,
+      }
+    case 'rejected':
+      return {
+        label: '修改后重报',
+        detail: '审核未通过 · 请根据原因修改后重新提交',
+        tone: 'amber' as const,
+      }
+    case 'withdrawn':
+      return {
+        label: '重新报名',
+        detail: '报名已撤回 · 截止前仍可重新提交',
+        tone: 'brand' as const,
       }
     case 'registered-prep':
       return {
@@ -256,6 +277,7 @@ export const verdictMeta: Record<Verdict, { short: string; label: string; text: 
 }
 
 export const langMeta: Record<Lang, { label: string; prism: string; ext: string }> = {
+  c: { label: 'C (GCC)', prism: 'c', ext: 'c' },
   cpp: { label: 'C++17', prism: 'cpp', ext: 'cpp' },
   python: { label: 'Python 3', prism: 'python', ext: 'py' },
   java: { label: 'Java 21', prism: 'java', ext: 'java' },

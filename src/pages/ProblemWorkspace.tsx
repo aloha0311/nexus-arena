@@ -33,8 +33,8 @@ export function ProblemWorkspace() {
   const { problems, submissions, isSolved } = useApp()
   const navigate = useNavigate()
   const problem = problems.find((p) => p.id === Number(id))
-  const [lang, setLang] = useState<Lang>('cpp')
-  const [code, setCode] = useState(starterCode.cpp)
+  const [lang, setLang] = useState<Lang>('c')
+  const [code, setCode] = useState(starterCode.c)
   const [leftTab, setLeftTab] = useState<LeftTab>('statement')
   const [mobileView, setMobileView] = useState<'statement' | 'code' | 'result'>('statement')
   const [aiOpen, setAiOpen] = useState(false)
@@ -160,9 +160,6 @@ export function ProblemWorkspace() {
           <div className="hidden h-5 w-px bg-ghost-strong sm:block" />
           <Button variant="secondary" size="sm" className="hidden h-8 sm:inline-flex" onClick={openHistory}>
             <History className="h-3.5 w-3.5" /> <span className="hidden sm:inline">提交记录</span>
-          </Button>
-          <Button variant="outline" size="sm" className="h-8" onClick={() => setAiOpen(true)}>
-            <Sparkles className="h-3.5 w-3.5" /> <span className="hidden sm:inline">AI 助手</span>
           </Button>
         </div>
       </header>
@@ -305,7 +302,8 @@ export function ProblemWorkspace() {
         </section>
       </div>
 
-      <AiAssistantDrawer open={aiOpen} onClose={() => setAiOpen(false)} problem={problem} code={code} />
+      {/* AI 将在二期开放；组件保留。 */}
+      <AiAssistantDrawer open={false} onClose={() => setAiOpen(false)} problem={problem} code={code} />
       <ToastHost />
     </div>
   )

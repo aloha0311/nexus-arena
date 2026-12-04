@@ -1,5 +1,7 @@
 import { useMemo, useState } from 'react'
 import { Link, useNavigate } from 'react-router-dom'
+import { Field, Input } from '../components/ui/Form'
+import { Modal } from '../components/ui/Overlay'
 import {
   Award,
   BookOpen,
@@ -14,6 +16,7 @@ import {
   Star,
   Target,
   Trophy,
+  UserRound,
   Users,
   Zap,
 } from 'lucide-react'
@@ -45,13 +48,15 @@ const badgeDefs = [
 ]
 
 export function Profile() {
-  const { user, submissions, favorites, problems, solved, toggleFavorite, toast } = useApp()
+  const { user, submissions, favorites, problems, solved, toggleFavorite, toast, updateProfile, registrations, teams } = useApp()
   const graphPlan = trainingPlans[0]
   const graphProgress = planProgress(graphPlan, solved)
   const navigate = useNavigate()
   const [tab, setTab] = useState<ProfileTab>('overview')
+  const [editOpen, setEditOpen] = useState(false)
+  const [profileForm, setProfileForm] = useState({ studentNo: user.studentNo ?? '', college: user.college ?? '', major: user.major ?? '', grade: user.grade ?? '', phone: user.phone ?? '', email: user.email ?? '' })
   const tierInfo = tierOf(user.rating)
-  const myTeam = teams[2]
+  const myCompetitionTeam = teams.find((team) => team.members.some((member) => member.playerId === user.id))
 
   const heat = useMemo(() => {
     const rand = mulberry32(hashString(`${user.handle}-heatmap-v1`))
@@ -131,14 +136,14 @@ export function Profile() {
                   <span className="text-white/15">/</span>
                   <span>{user.school}</span>
                   <span className="text-white/15">/</span>
-                  <span>计算机科学与技术 · 2023 级</span>
+                  <span>{user.college || '学院待补充'} · {user.grade || '年级待补充'}</span>
                 </div>
-                <p className="mt-1.5 max-w-lg text-[11.5px] text-muted">把每一道题，当作一次与自己的对局。正在准备 ICPC 区域赛与 NEXUS 年度邀请赛。</p>
+                <div className="mt-1.5 flex flex-wrap gap-x-3 gap-y-1 text-[10px] text-faint"><span>学号 {user.studentNo || '待补充'}</span><span>专业 {user.major || '待补充'}</span></div>
               </div>
             </div>
             <div className="flex shrink-0 items-center gap-2 pb-1">
               <Button variant="secondary" size="sm" onClick={share}><Share2 className="h-3.5 w-3.5" /> 分享主页</Button>
-              <Link to="/copilot"><Button variant="outline" size="sm"><Sparkles className="h-3.5 w-3.5" /> AI 画像</Button></Link>
+              <Button variant="outline" size="sm" onClick={() => setEditOpen(true)}><UserRound className="h-3.5 w-3.5" /> 编辑资料</Button>
               <div className="hidden items-center gap-1.5 rounded-lg border border-line bg-black/20 px-2.5 py-1.5 sm:flex">
                 <Flame className="h-3.5 w-3.5 text-rose" />
                 <span className="font-mono text-[10px] text-ink">{user.streak}</span>
@@ -163,6 +168,15 @@ export function Profile() {
             ))}
           </div>
         </div>
+      </div>
+
+      <div className="mb-5 grid grid-cols-2 gap-3 lg:grid-cols-4">
+        {[
+          { label: '我的报名', value: Object.keys(registrations).length, sub: '全部报名记录', to: '/my-registrations' },
+          { label: '我的队伍', value: teams.filter((team) => team.members.some((member) => member.playerId === user.id)).length, sub: '团队赛队伍', to: '/my-teams' },
+          { label: '累计通过', value: user.solved, sub: '题库 AC', to: '/profile' },
+          { label: '参赛场次', value: user.contests ?? 0, sub: '累计赛事', to: '/contests' },
+        ].map((item) => <Link key={item.label} to={item.to}><Panel className="p-4 transition hover:border-brand/30"><div className="mono-label">{item.label}</div><div className="mt-2 font-display text-[24px] font-semibold text-ink">{item.value}</div><div className="mt-1 text-[10px] text-faint">{item.sub}</div></Panel></Link>)}
       </div>
 
       <div className="grid grid-cols-1 gap-5 lg:grid-cols-12">
@@ -489,43 +503,37 @@ export function Profile() {
           <Panel className="p-4">
             <div className="flex items-center justify-between">
               <span className="mono-label">MY TEAM</span>
-              <Link to="/rankings" className="text-[9px] text-faint hover:text-ink">团队榜 →</Link>
+              <Link to="/my-teams" className="text-[9px] text-faint hover:text-ink">我的队伍 →</Link>
             </div>
-            <div className="mt-2.5 flex items-center gap-2.5">
-              <div className="flex -space-x-2">
-                {myTeam.members.map((m, i) => <Avatar key={m} name={m} hue={[210, 258, 160][i]} size="sm" className="ring-2 ring-card" />)}
-              </div>
-              <div>
-                <div className="text-[12px] font-medium text-ink">{myTeam.name}</div>
-                <div className="font-mono text-[9px] text-faint">{myTeam.school} · 团队 Rating {fmtNum(myTeam.rating)}</div>
-              </div>
-            </div>
-            <div className="mt-3 grid grid-cols-2 gap-2">
-              <div className="rounded-lg bg-white/[0.025] px-2.5 py-2">
-                <div className="font-display text-[14px] font-semibold text-ink">{myTeam.contests}</div>
-                <div className="text-[8.5px] text-faint">出战赛事</div>
-              </div>
-              <div className="rounded-lg bg-white/[0.025] px-2.5 py-2">
-                <div className="font-display text-[14px] font-semibold text-amber">{myTeam.wins}</div>
-                <div className="text-[8.5px] text-faint">冠军次数</div>
-              </div>
-            </div>
+            {myCompetitionTeam ? (
+              <>
+                <div className="mt-2.5 flex items-center gap-2.5">
+                  <div className="flex -space-x-2">{myCompetitionTeam.members.slice(0, 3).map((member, i) => <Avatar key={member.playerId} name={member.name} hue={[210, 258, 160][i]} size="sm" className="ring-2 ring-card" />)}</div>
+                  <div><div className="text-[12px] font-medium text-ink">{myCompetitionTeam.name}</div><div className="font-mono text-[9px] text-faint">{myCompetitionTeam.members.length} 名成员 · {contests.find((contest) => contest.id === myCompetitionTeam.contestId)?.title}</div></div>
+                </div>
+                <Link to="/my-teams"><Button variant="secondary" size="sm" className="mt-3 w-full">管理队伍</Button></Link>
+              </>
+            ) : (
+              <div className="mt-3 text-[11px] text-faint">尚未加入队伍。<Link to="/team-square" className="ml-1 text-brand-300">去组队广场</Link></div>
+            )}
           </Panel>
 
-          <Panel className="relative overflow-hidden border-brand/15 p-4">
-            <div className="pointer-events-none absolute -right-6 -top-8 h-24 w-24 rounded-full bg-brand/15 blur-3xl" />
-            <div className="flex items-center gap-2">
-              <Sparkles className="h-3.5 w-3.5 text-brand-300" />
-              <span className="text-[12px] font-medium text-ink">AI 能力摘要</span>
-              <Badge tone="brand" className="ml-auto">DEMO</Badge>
-            </div>
-            <p className="mt-2 text-[10.5px] leading-5 text-muted">
-              你的数组与字符串能力处于同段位前 8%，但 Hard 题的状态设计仍不稳定。建议未来两周将训练重心放在图论建模与区间 DP，并限制单题思考时间。
-            </p>
-            <Link to="/copilot"><Button variant="outline" size="sm" className="mt-3 w-full"><Sparkles className="h-3.5 w-3.5" /> 展开完整分析</Button></Link>
-          </Panel>
+          
         </div>
       </div>
+      <Modal open={editOpen} onClose={() => setEditOpen(false)} title="编辑资料" description="姓名与学校为身份字段；学号修改会提示重新审核。报名提交后锁定，撤回后可重新编辑。" footer={<><Button variant="ghost" onClick={() => setEditOpen(false)}>取消</Button><Button variant="primary" onClick={() => { updateProfile(profileForm); setEditOpen(false) }}>保存资料</Button></>}>
+        <div className="space-y-4">
+          <div className="grid gap-3 sm:grid-cols-2">
+            <Field label="学号" hint="修改后需重新审核"><Input value={profileForm.studentNo} onChange={(e) => setProfileForm((prev) => ({ ...prev, studentNo: e.target.value }))} /></Field>
+            <Field label="年级"><Input value={profileForm.grade} onChange={(e) => setProfileForm((prev) => ({ ...prev, grade: e.target.value }))} /></Field>
+            <Field label="学院"><Input value={profileForm.college} onChange={(e) => setProfileForm((prev) => ({ ...prev, college: e.target.value }))} /></Field>
+            <Field label="专业"><Input value={profileForm.major} onChange={(e) => setProfileForm((prev) => ({ ...prev, major: e.target.value }))} /></Field>
+            <Field label="联系电话"><Input value={profileForm.phone} onChange={(e) => setProfileForm((prev) => ({ ...prev, phone: e.target.value }))} /></Field>
+            <Field label="邮箱"><Input value={profileForm.email} onChange={(e) => setProfileForm((prev) => ({ ...prev, email: e.target.value }))} /></Field>
+          </div>
+          <div className="rounded-lg border border-amber/20 bg-amber/[0.05] px-3 py-2 text-[11px] leading-5 text-amber">报名提交后，姓名、学号和队伍信息将锁定；如需修改，请先撤回对应报名。</div>
+        </div>
+      </Modal>
     </div>
   )
 }
