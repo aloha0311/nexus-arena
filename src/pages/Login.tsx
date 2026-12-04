@@ -61,7 +61,7 @@ function FieldShell({
 const bareInput = 'h-11 w-full bg-transparent text-[13px] text-ink outline-none placeholder:text-faint'
 
 export function Login() {
-  const { authed, login, registerAccount, theme, toast } = useApp()
+  const { authed, role, login, registerAccount, theme, toast } = useApp()
   const navigate = useNavigate()
   const [params] = useSearchParams()
   const action = params.get('action')
@@ -100,13 +100,14 @@ export function Login() {
     return () => window.clearTimeout(t)
   }, [countdown])
 
-  if (authed) return <Navigate to={redirect} replace />
+  // 管理员/教师已登录时直接进入管理控制台，避免先闪现选手工作台
+  if (authed) return <Navigate to={params.get('redirect') || (role === 'admin' ? '/admin' : redirect)} replace />
 
-  const finish = (delay = 520) => {
+  const finish = (delay = 520, target?: string) => {
     setSubmitting(true)
     window.setTimeout(() => {
       setSubmitting(false)
-      navigate(redirect, { replace: true })
+      navigate(target ?? redirect, { replace: true })
     }, delay)
   }
 
@@ -115,9 +116,10 @@ export function Login() {
     setErrors({})
   }
 
-  const doDemoLogin = (role: 'player' | 'admin') => {
-    login({ role, method: role === 'admin' ? 'demo-admin' : 'demo' })
-    finish(420)
+  const doDemoLogin = (role: 'player' | 'admin', teacherId?: string) => {
+    login({ role, method: role === 'admin' ? 'demo-admin' : 'demo', teacherId })
+    // 教师演示直接进入管理工作台；选手演示进入学生工作台
+    finish(420, role === 'admin' ? '/admin' : '/dashboard')
   }
 
   const submitLogin = (event: FormEvent) => {
@@ -463,7 +465,7 @@ export function Login() {
                     <span className="font-mono text-[8.5px] uppercase tracking-[0.18em] text-faint">或快速进入演示</span>
                     <span className="h-px flex-1 bg-line" />
                   </div>
-                  <div className="grid grid-cols-2 gap-2">
+                  <div className="grid grid-cols-1 gap-2 sm:grid-cols-3">
                     <button
                       onClick={() => doDemoLogin('player')}
                       disabled={submitting}
@@ -472,11 +474,18 @@ export function Login() {
                       <UserRound className="h-3.5 w-3.5 text-brand-300" /> 选手演示账号
                     </button>
                     <button
-                      onClick={() => doDemoLogin('admin')}
+                      onClick={() => doDemoLogin('admin', 't1')}
                       disabled={submitting}
                       className="group flex items-center justify-center gap-2 rounded-xl border border-line-strong bg-ghost px-3 py-2.5 text-[11px] text-muted transition hover:border-amber/40 hover:bg-amber/[0.08] hover:text-ink"
                     >
                       <ShieldCheck className="h-3.5 w-3.5 text-amber" /> 管理员演示
+                    </button>
+                    <button
+                      onClick={() => doDemoLogin('admin', 't2')}
+                      disabled={submitting}
+                      className="group flex items-center justify-center gap-2 rounded-xl border border-line-strong bg-ghost px-3 py-2.5 text-[11px] text-muted transition hover:border-brand/40 hover:bg-brand/[0.08] hover:text-ink"
+                    >
+                      <ShieldCheck className="h-3.5 w-3.5 text-brand" /> 普通教师演示
                     </button>
                   </div>
                   <p className="mt-4 text-center text-[9.5px] leading-5 text-faint">

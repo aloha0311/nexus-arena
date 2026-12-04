@@ -62,6 +62,8 @@ export function EditorConsole({
   aiDisabled,
   resultOnly,
   onResultView,
+  submitDisabled,
+  submitBlockedReason,
 }: {
   problem: Problem
   code: string
@@ -72,6 +74,9 @@ export function EditorConsole({
   onOpenAi: () => void
   onOpenHistory: () => void
   aiDisabled?: boolean
+  /** 比赛暂停等场景下禁止提交 */
+  submitDisabled?: boolean
+  submitBlockedReason?: string
   /** 小屏「结果」视图：只显示控制台 */
   resultOnly?: boolean
   onResultView?: () => void
@@ -148,6 +153,10 @@ export function EditorConsole({
   }, [problem, customInput, onResultView])
 
   const handleSubmit = useCallback(() => {
+    if (submitDisabled) {
+      toast('warning', '暂不可提交', submitBlockedReason ?? '当前不允许提交代码。')
+      return
+    }
     if (!authed) {
       toast('info', '登录后即可提交', '题面和编辑器可以预览，提交记录需要登录。')
       navigate(`/login?redirect=${encodeURIComponent(`/problems/${problem.id}`)}&action=submit`)
@@ -191,7 +200,7 @@ export function EditorConsole({
         }
       }, 2350),
     )
-  }, [authed, code, lang, problem, judgeState, navigate, recordSubmission, toast, contestId, onResultView])
+  }, [authed, code, lang, problem, judgeState, navigate, recordSubmission, toast, contestId, onResultView, submitDisabled, submitBlockedReason])
 
   const applyExample = (index: number) => {
     setActiveExample(index)
@@ -262,8 +271,8 @@ export function EditorConsole({
           <Button size="sm" variant="secondary" className="h-8 px-2.5" onClick={handleRun} loading={running} title="用当前代码运行题目示例，输出为示例回放">
             <Play className="h-3.5 w-3.5" /> 运行样例
           </Button>
-          <Button size="sm" variant="primary" className="h-8 px-3" onClick={handleSubmit} loading={judging} title="提交到演示判题器，走完整评测流程">
-            <Upload className="h-3.5 w-3.5" /> {judging ? '评测中' : '提交评测'}
+          <Button size="sm" variant="primary" className="h-8 px-3" onClick={handleSubmit} loading={judging} disabled={submitDisabled} title={submitDisabled ? submitBlockedReason : '提交到演示判题器，走完整评测流程'}>
+            <Upload className="h-3.5 w-3.5" /> {judging ? '评测中' : submitDisabled ? '已暂停' : '提交评测'}
           </Button>
         </div>
       </div>

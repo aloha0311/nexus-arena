@@ -20,15 +20,11 @@ import { MyTeams } from './pages/MyTeams'
 import { TeamSquare } from './pages/TeamSquare'
 import { AdminOverview } from './pages/admin/AdminOverview'
 import { AdminContests } from './pages/admin/AdminContests'
+import { AdminContestDetail } from './pages/admin/AdminContestDetail'
 import { AdminProblems } from './pages/admin/AdminProblems'
-import { AdminBank } from './pages/admin/AdminBank'
-import { AdminRegistrations } from './pages/admin/AdminRegistrations'
+import { AdminAccess } from './pages/admin/AdminAccess'
 import { AdminJudge } from './pages/admin/AdminJudge'
-import { AdminUsers } from './pages/admin/AdminUsers'
-import { AdminOrgs } from './pages/admin/AdminOrgs'
-import { AdminAiAuthor } from './pages/admin/AdminAiAuthor'
-import { AdminLogs } from './pages/admin/AdminLogs'
-import { AdminSettings } from './pages/admin/AdminSettings'
+import { AdminRegistrations } from './pages/admin/AdminRegistrations'
 import { NotFound } from './pages/NotFound'
 
 export default function App() {
@@ -36,7 +32,6 @@ export default function App() {
     <Routes>
       <Route path="/" element={<MarketingHome />} />
       <Route path="/login" element={<Login />} />
-
       <Route element={<AppShell />}>
         <Route path="contests" element={<Contests />} />
         <Route path="contests/:id" element={<ContestDetail />} />
@@ -81,15 +76,13 @@ export default function App() {
       >
         <Route index element={<AdminOverview />} />
         <Route path="contests" element={<AdminContests />} />
+        <Route path="contests/:id" element={<AdminContestDetail />} />
         <Route path="problems" element={<AdminProblems />} />
-        <Route path="bank" element={<AdminBank />} />
-        <Route path="registrations" element={<AdminRegistrations />} />
+        <Route path="problems/import" element={<AdminProblems />} />
+        <Route path="access" element={<AdminAccess />} />
         <Route path="judge" element={<AdminJudge />} />
-        <Route path="users" element={<AdminUsers />} />
-        <Route path="orgs" element={<AdminOrgs />} />
-        <Route path="ai-author" element={<AdminAiAuthor />} />
-        <Route path="logs" element={<AdminLogs />} />
-        <Route path="settings" element={<AdminSettings />} />
+        {/* 兼容旧入口：报名审核已整合进赛事详情 */}
+        <Route path="registrations" element={<AdminRegistrations />} />
       </Route>
 
       <Route path="*" element={<NotFound />} />

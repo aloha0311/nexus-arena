@@ -42,9 +42,17 @@ export function ProblemWorkspace() {
   const search = new URLSearchParams(window.location.search)
   const from = search.get('from')
   const planKey = search.get('plan') ?? 'graph'
-  const backTo = from === 'training' ? `/training?plan=${encodeURIComponent(planKey)}` : from === 'battle' ? '/contests' : '/problems'
+  const backTo =
+    from === 'training'
+      ? `/training?plan=${encodeURIComponent(planKey)}`
+      : from === 'battle'
+        ? '/contests'
+        : from === 'admin'
+          ? '/admin/problems'
+          : '/problems'
   const nextProblemPath = (problemId: number) => `/problems/${problemId}${window.location.search}`
-  const backLabel = from === 'training' ? '返回训练计划' : from === 'battle' ? '返回战报' : '返回题库'
+  const backLabel =
+    from === 'training' ? '返回训练计划' : from === 'battle' ? '返回战报' : from === 'admin' ? '返回管理控制台' : '返回题库'
 
   const problemSubmissions = useMemo(
     () => (problem ? submissions.filter((s) => s.problemId === problem.id) : []),

@@ -98,8 +98,12 @@ export function ContestArena() {
   const registration = registrationOf(contest.id)
   const approved = registration?.status === 'approved' || registration?.status === 'completed'
   const registered = Boolean(registration)
+  const paused = Boolean(contest.paused) && status !== 'ended'
   const live = status === 'live' && now < contest.endAt
-  const remaining = Math.max(0, contest.endAt - now)
+  // 暂停期间冻结剩余时间，恢复后由教师端顺延结束时间
+  const remaining = paused
+    ? Math.max(0, contest.pausedRemainingMs ?? contest.endAt - now)
+    : Math.max(0, contest.endAt - now)
   const hh = Math.floor(remaining / 3_600_000)
   const mm = Math.floor((remaining % 3_600_000) / 60_000)
   const ss = Math.floor((remaining % 60_000) / 1000)
@@ -207,10 +211,15 @@ export function ContestArena() {
         </div>
 
         <div className="ml-auto flex items-center gap-1.5 sm:gap-2">
-          <div className={cn('flex items-center gap-2 rounded-lg border px-2.5 py-1.5', live ? 'border-rose/25 bg-rose/[0.06]' : 'border-line-strong bg-ghost')}>
-            <Timer className={cn('h-3.5 w-3.5', live ? 'text-rose' : 'text-faint')} />
-            <span className="hidden text-[9px] uppercase tracking-[0.12em] text-faint sm:block">剩余</span>
-            <span className={cn('font-mono text-[13px] font-semibold tabular-nums', live ? 'text-rose' : 'text-muted')}>{timerText}</span>
+          {paused && (
+            <div className="flex items-center gap-1.5 rounded-lg border border-amber/30 bg-amber/[0.08] px-2.5 py-1.5 text-[11px] text-amber">
+              <span className="h-1.5 w-1.5 rounded-full bg-amber" /> 已暂停
+            </div>
+          )}
+          <div className={cn('flex items-center gap-2 rounded-lg border px-2.5 py-1.5', paused ? 'border-amber/25 bg-amber/[0.06]' : live ? 'border-rose/25 bg-rose/[0.06]' : 'border-line-strong bg-ghost')}>
+            <Timer className={cn('h-3.5 w-3.5', paused ? 'text-amber' : live ? 'text-rose' : 'text-faint')} />
+            <span className="hidden text-[9px] uppercase tracking-[0.12em] text-faint sm:block">{paused ? '冻结' : '剩余'}</span>
+            <span className={cn('font-mono text-[13px] font-semibold tabular-nums', paused ? 'text-amber' : live ? 'text-rose' : 'text-muted')}>{timerText}</span>
           </div>
           <div className="hidden items-center gap-1.5 rounded-lg border border-line bg-ghost px-2.5 py-1.5 md:flex">
             <Trophy className="h-3.5 w-3.5 text-amber" />
@@ -229,6 +238,17 @@ export function ContestArena() {
 
         </div>
       </header>
+
+      {paused && (
+        <div className="flex shrink-0 items-start gap-2.5 border-b border-amber/25 bg-amber/[0.07] px-3 py-2.5 sm:px-4">
+          <span className="mt-1 h-2 w-2 shrink-0 rounded-full bg-amber" />
+          <div className="min-w-0 text-[11.5px] leading-5 text-amber">
+            <span className="font-medium">比赛已暂停。</span>
+            {contest.pauseReason ? ` 原因：${contest.pauseReason}。` : ' '}
+            暂停期间停止接受新的提交，剩余比赛时间已冻结；恢复后继续倒计时。
+          </div>
+        </div>
+      )}
 
       {/* ticker */}
       <button onClick={() => setAnnounceOpen(true)} className="flex h-9 shrink-0 items-center gap-2 border-b border-line bg-white/[0.015] px-3 text-left transition hover:bg-ghost-strong sm:px-4">
@@ -343,6 +363,8 @@ export function ContestArena() {
               setLang={setLang}
               contestId={contest.id}
               aiDisabled
+              submitDisabled={paused}
+              submitBlockedReason="比赛已暂停，恢复后才能提交"
               resultOnly={mobileView === 'result'}
               onResultView={() => setMobileView('result')}
               onOpenAi={() => toast('warning', '比赛中已禁用 AI', '本场赛事规则禁止使用 AI 生成或代码补全服务。')}
