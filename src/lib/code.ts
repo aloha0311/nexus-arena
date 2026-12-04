@@ -2,8 +2,8 @@ import type { Lang } from './types'
 
 export const langOptions: { value: Lang; label: string; short: string; enabled: boolean }[] = [
   { value: 'c', label: 'C (GCC)', short: 'C', enabled: true },
-  { value: 'cpp', label: 'C++ 17（二期）', short: 'C++', enabled: false },
-  { value: 'python', label: 'Python 3.10（二期）', short: 'Python', enabled: false },
+  { value: 'cpp', label: 'C++ 17', short: 'C++', enabled: true },
+  { value: 'python', label: 'Python 3.10', short: 'Python', enabled: true },
   { value: 'java', label: 'Java 21（二期）', short: 'Java', enabled: false },
   { value: 'javascript', label: 'JavaScript（二期）', short: 'JS', enabled: false },
 ]

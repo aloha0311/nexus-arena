@@ -181,7 +181,7 @@ export function Rankings() {
               <Input
                 value={query}
                 onChange={(e) => setQuery(e.target.value)}
-                placeholder={tab === 'schools' ? '搜索高校或地区…' : tab === 'teams' ? '搜索队伍、学校或成员…' : '搜索选手、学校或 handle…'}
+                placeholder={tab === 'schools' ? '搜索高校或地区…' : tab === 'teams' ? '搜索队伍、学校或成员…' : '搜索选手或学校…'}
                 className="h-9 pl-8 text-[11.5px]"
               />
             </div>
@@ -256,7 +256,7 @@ export function Rankings() {
                       <span className="truncate text-[14px] font-semibold text-ink">{p.name}</span>
                       {champion && <Crown className="h-3.5 w-3.5 shrink-0 text-[#E6A93E]" />}
                     </div>
-                    <div className="mt-0.5 truncate font-mono text-[9px] text-faint">@{p.handle} · {p.school}</div>
+                    <div className="mt-0.5 truncate font-mono text-[9px] text-faint">{p.school}</div>
                     <div className="mt-1.5 flex items-center gap-1.5">
                       <span className="rounded border px-1.5 py-0.5 font-mono text-[8.5px]" style={{ color: tier.tier.color, borderColor: `${tier.tier.color}33`, background: `${tier.tier.color}12` }}>
                         {tier.tier.cn}
@@ -404,7 +404,7 @@ export function Rankings() {
                         <div className="min-w-0">
                           <div className="flex items-center gap-1.5">
                             <span className="truncate text-[12px] font-medium text-ink">{p.name}</span>
-                            <span className="hidden font-mono text-[9px] text-faint sm:inline">@{p.handle}</span>
+                            
                           </div>
                           <div className="mt-0.5 flex items-center gap-1.5 font-mono text-[8.5px] text-faint">
                             <span style={{ color: tier.tier.color }}>{tier.tier.cn}</span>
@@ -655,7 +655,7 @@ export function Rankings() {
         open={Boolean(selected)}
         onClose={() => setSelected(null)}
         size="md"
-        title={selected ? `${selected.name} · @${selected.handle}` : '选手资料'}
+        title={selected ? selected.name : '选手资料'}
         description={selected ? `${selected.school} · 第 ${players.findIndex((p) => p.id === selected.id) + 1} 名` : undefined}
         footer={
           selected ? (
@@ -680,7 +680,7 @@ export function Rankings() {
                     {tierOf(selected.rating).tier.cn}
                   </span>
                 </div>
-                <div className="mt-0.5 font-mono text-[10px] text-faint">@{selected.handle}</div>
+                <div className="mt-0.5 font-mono text-[10px] text-faint">{selected.school}</div>
                 <div className="mt-1 text-[11px] text-muted">{selected.school}</div>
               </div>
               <RankSigil rating={selected.rating} size={68} />

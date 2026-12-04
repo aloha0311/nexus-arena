@@ -190,7 +190,7 @@ export function ProblemWorkspace() {
                 problem={problem}
                 practice
                 onOpenEditorial={openEditorial}
-                onOpenSolutions={() => setAiOpen(true)}
+                onOpenSolutions={() => {}}
               />
             )}
 
@@ -220,8 +220,7 @@ export function ProblemWorkspace() {
                   <EmptyState
                     icon={<BookOpen className="h-5 w-5" />}
                     title="官方题解整理中"
-                    description="这道题的官方题解尚未发布。你可以让 AI 助教按「关键观察 → 算法 → 复杂度」的结构讲解，或先自己尝试。"
-                    action={<Button variant="outline" onClick={() => setAiOpen(true)}><Sparkles className="h-4 w-4" /> 让 AI 讲解</Button>}
+                    description="这道题的官方题解尚未发布，可以先自己尝试或查看分层提示。"
                   />
                 )}
                 <div className="mt-5 border-t border-line pt-4">

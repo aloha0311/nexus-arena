@@ -11,6 +11,11 @@ import { Input, Field } from '../components/ui/Form'
 import { Modal } from '../components/ui/Overlay'
 import { Avatar } from '../components/ui/Avatar'
 
+const sampleRecruitments = [
+  { id: 'sample-1', contestId: 'univ-east-2025', name: '算法研习社', leader: 'entropy', members: 1, max: 3, note: '希望找有图论基础的同学，周中晚上一起训练。' },
+  { id: 'sample-2', contestId: 'univ-east-2025', name: '代码先锋队', leader: 'kite', members: 2, max: 3, note: '缺一名熟悉动态规划的同学，比赛前可一起复盘。' },
+]
+
 export function MyTeams() {
   const { user, teams, contests, createTeam, joinTeam, leaveTeam, removeTeamMember, transferCaptain, disbandTeam, registrationOf, toast } = useApp()
   const navigate = useNavigate()
@@ -19,6 +24,8 @@ export function MyTeams() {
   const [contestId, setContestId] = useState('')
   const [teamName, setTeamName] = useState('')
   const [inviteCode, setInviteCode] = useState('')
+  const [recruitNote, setRecruitNote] = useState('')
+  const [publishedRecruitments, setPublishedRecruitments] = useState<{ id: string; contestId: string; name: string; leader: string; members: number; max: number; note: string }[]>([])
 
   const myTeams = teams.filter((team) => team.members.some((member) => member.playerId === user.id))
 
@@ -29,7 +36,9 @@ export function MyTeams() {
   const submitCreate = () => {
     const team = createTeam(contestId, teamName)
     if (!team) return
-    setCreateOpen(false); setContestId(''); setTeamName('')
+    const contest = contests.find((c) => c.id === contestId)
+    if (contest) setPublishedRecruitments((prev) => [...prev, { id: 'published-' + Date.now(), contestId, name: team.name, leader: user.handle, members: 1, max: contest.teamMax ?? contest.teamSize ?? 3, note: recruitNote || '新队伍招募中，欢迎志同道合的同学加入。' }])
+    setCreateOpen(false); setContestId(''); setTeamName(''); setRecruitNote('')
   }
 
   const submitJoin = () => {
@@ -41,9 +50,9 @@ export function MyTeams() {
   return (
     <div className="space-y-6">
       <PageHeader
-        eyebrow="MY TEAMS"
-        title="我的队伍"
-        description="团队赛由队长统一提交报名。队伍成员和报名状态会同步到赛事详情与我的报名。"
+        eyebrow="TEAM SQUARE"
+        title="组队广场"
+        description="发现招募中的队伍，也可以发布自己的组队信息。队伍报名状态会同步到赛事详情与我的报名。"
         actions={<><Button variant="secondary" onClick={() => setJoinOpen(true)}><UserPlus className="h-4 w-4" />邀请码加入</Button><Button variant="primary" onClick={() => setCreateOpen(true)}><Plus className="h-4 w-4" />创建队伍</Button></>}
       />
       {myTeams.length === 0 ? (
@@ -58,10 +67,10 @@ export function MyTeams() {
         <div className="flex items-end justify-between gap-3">
           <div>
             <div className="mono-label">RECRUITMENT</div>
-            <h2 className="mt-1 text-[16px] font-semibold text-ink">队伍招募</h2>
-            <p className="mt-1 text-[11px] text-muted">发布招募后，其他同学可通过邀请码申请加入。一期不做实时聊天。</p>
+            <h2 className="mt-1 text-[16px] font-semibold text-ink">组队广场</h2>
+            <p className="mt-1 text-[11px] text-muted">浏览队伍招募信息，或发布自己的组队需求。申请通过邀请码加入。</p>
           </div>
-          <Button variant="secondary" size="sm" onClick={() => setJoinOpen(true)}><UserPlus className="h-3.5 w-3.5" /> 邀请码加入</Button>
+          <div className="flex gap-2"><Button variant="secondary" size="sm" onClick={() => setJoinOpen(true)}><UserPlus className="h-3.5 w-3.5" /> 邀请码加入</Button><Button variant="primary" size="sm" onClick={() => setCreateOpen(true)}><Plus className="h-3.5 w-3.5" /> 发布组队</Button></div>
         </div>
         <div className="grid gap-3 md:grid-cols-2">
           {teams.filter((team) => !team.members.some((member) => member.playerId === user.id) && team.members.length < (contests.find((c) => c.id === team.contestId)?.teamMax ?? 3)).map((team) => {
@@ -73,7 +82,7 @@ export function MyTeams() {
                   <div><div className="flex items-center gap-2"><h3 className="text-[13px] font-semibold text-ink">{team.name}</h3><Badge tone="brand">招募中</Badge></div><div className="mt-1 text-[11px] text-muted">{contest?.title}</div></div>
                   <Badge tone="neutral">{team.members.length}/{max} 人</Badge>
                 </div>
-                <div className="mt-3 text-[10px] text-faint">还差 {Math.max(0, max - team.members.length)} 人 · 队长 @{team.members.find((x) => x.role === 'leader')?.handle}</div>
+                <div className="mt-3 text-[10px] text-faint">还差 {Math.max(0, max - team.members.length)} 人 · 队长 {team.members.find((x) => x.role === 'leader')?.name}</div>
                 <div className="mt-3 flex gap-2">
                   <Button size="sm" variant="primary" className="flex-1" onClick={() => { setInviteCode(team.inviteCode); setJoinOpen(true) }}><UserPlus className="h-3.5 w-3.5" /> 申请加入</Button>
                   <Button size="sm" variant="secondary" className="flex-1" onClick={() => navigate('/contests/' + team.contestId)}>赛事详情</Button>
@@ -81,6 +90,17 @@ export function MyTeams() {
               </Panel>
             )
           })}
+          {sampleRecruitments.map((item) => (
+            <Panel key={item.id} className="p-4">
+              <div className="flex items-start justify-between gap-3">
+                <div><div className="flex items-center gap-2"><h3 className="text-[13px] font-semibold text-ink">{item.name}</h3><Badge tone="brand">招募中</Badge></div><div className="mt-1 text-[11px] text-muted">{contests.find((c) => c.id === item.contestId)?.title}</div></div>
+                <Badge tone="neutral">{item.members}/{item.max} 人</Badge>
+              </div>
+              <p className="mt-2 text-[10.5px] leading-5 text-muted">{item.note}</p>
+              <div className="mt-3 flex items-center justify-between"><span className="text-[10px] text-faint">队长 @{item.leader} · 还差 {item.max - item.members} 人</span><Button size="sm" variant="secondary" onClick={() => setJoinOpen(true)}>申请加入</Button></div>
+            </Panel>
+          ))}
+          {publishedRecruitments.map((item) => <Panel key={item.id} className="p-4"><div className="flex items-start justify-between gap-3"><div><div className="flex items-center gap-2"><h3 className="text-[13px] font-semibold text-ink">{item.name}</h3><Badge tone="brand">我的招募</Badge></div><div className="mt-1 text-[11px] text-muted">{contests.find((c) => c.id === item.contestId)?.title}</div></div><Badge tone="neutral">{item.members}/{item.max} 人</Badge></div><p className="mt-2 text-[10.5px] leading-5 text-muted">{item.note}</p><div className="mt-3 text-[10px] text-faint">队长 @{item.leader} · 还差 {item.max - item.members} 人</div></Panel>)}
         </div>
       </section>
 
@@ -93,6 +113,7 @@ export function MyTeams() {
             </select>
           </Field>
           <Field label="队伍名称" required hint="同一赛事内队伍名称不可重复。"><Input value={teamName} onChange={(e) => setTeamName(e.target.value)} placeholder="例如：交大夜航" maxLength={20} /></Field>
+          <Field label="招募要求" hint="例如：希望有图论基础、周末可一起训练"><Input value={recruitNote} onChange={(e) => setRecruitNote(e.target.value)} placeholder="填写想找的队员要求" maxLength={80} /></Field>
         </div>
       </Modal>
 
@@ -128,7 +149,7 @@ function TeamCard({ team }: { team: CompetitionTeam }) {
           <div className="mb-2 flex items-center justify-between"><span className="text-[12px] font-medium text-ink">成员 · {team.members.length}/{max}</span><span className="text-[10px] text-faint">报名要求 {min}–{max} 人</span></div>
           <div className="space-y-2">{team.members.map((member) => (
             <div key={member.playerId} className="flex items-center gap-2.5 rounded-lg border border-line bg-ghost px-3 py-2">
-              <Avatar name={member.name} size="xs" id={member.playerId} /><div className="min-w-0 flex-1"><div className="flex items-center gap-1.5 text-[11.5px] text-ink">{member.name}{member.role === 'leader' && <Crown className="h-3 w-3 text-amber" />}</div><div className="text-[9px] text-faint">{member.school} · @{member.handle}</div></div>
+              <Avatar name={member.name} size="xs" id={member.playerId} /><div className="min-w-0 flex-1"><div className="flex items-center gap-1.5 text-[11.5px] text-ink">{member.name}{member.role === 'leader' && <Crown className="h-3 w-3 text-amber" />}</div><div className="text-[9px] text-faint">{member.school}</div></div>
               {isLeader && member.playerId !== user.id && <><button onClick={() => transferCaptain(team.id, member.playerId)} className="text-[10px] text-faint hover:text-brand-300">设为队长</button>{!submitted && <button onClick={() => removeTeamMember(team.id, member.playerId)} className="text-faint hover:text-rose" aria-label="移除队员"><UserMinus className="h-3.5 w-3.5" /></button>}</>}
             </div>
           ))}</div>

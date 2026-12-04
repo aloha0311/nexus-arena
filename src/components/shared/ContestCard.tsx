@@ -69,8 +69,7 @@ export function ContestCard({
     }
     if (state === 'open' || state === 'late-open') {
       if (onRegister) onRegister(contest)
-      else if (isTeam) navigate(`/contests/${contest.id}?register=1`)
-      else registerContest(contest)
+      else navigate(`/contests/${contest.id}?register=1`)
       return
     }
     navigate(`/contests/${contest.id}`)
@@ -140,7 +139,7 @@ export function ContestCard({
           )}
         </div>
 
-        <dl className="mt-2.5 grid grid-cols-2 gap-x-3 gap-y-1.5 text-[10.5px]">
+        <dl className="mt-3 grid grid-cols-2 gap-x-3 gap-y-2 text-[11px]">
           <div className="min-w-0">
             <dt className="text-faint">报名截止</dt>
             <dd className={cn('mt-0.5 font-mono', Date.now() <= contest.registerBy && !registered ? 'text-amber' : 'text-muted')}>
@@ -152,8 +151,8 @@ export function ContestCard({
             <dd className="mt-0.5 text-muted">{contest.registrationMode === 'manual' ? '需老师审核' : '直接报名'}</dd>
           </div>
           <div className="min-w-0">
-            <dt className="text-faint">开赛时间</dt>
-            <dd className="mt-0.5 font-mono text-muted">{fmtDate(contest.startAt)} {fmtTime(contest.startAt)}</dd>
+            <dt className="text-faint">比赛时间</dt>
+            <dd className="mt-0.5 font-mono font-medium text-ink">{fmtDate(contest.startAt)} {fmtTime(contest.startAt)}–{fmtTime(contest.endAt)}</dd>
           </div>
         </dl>
 

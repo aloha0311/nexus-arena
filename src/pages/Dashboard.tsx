@@ -86,7 +86,6 @@ export function Dashboard() {
     .slice(0, 4)
   const topPlayers = players.slice(0, 5)
   const todayPct = Math.round((currentUserStats.todaySolved / currentUserStats.todayGoal) * 100)
-  const [pulseTab, setPulseTab] = useState<'upcoming' | 'ranking' | 'recent'>('upcoming')
   const graphPlan = trainingPlans[0]
   const graphProgress = planProgress(graphPlan, solved)
   const continueTask = graphProgress.next ?? graphPlan.tasks[graphPlan.tasks.length - 1]
@@ -141,92 +140,24 @@ export function Dashboard() {
               {greeting()}，<span className="text-gradient">{user.name}</span>
             </h1>
             <p className="mt-2 max-w-xl text-[13px] leading-6 text-muted">
-              先继续手上的图论计划；如果比赛临近，主操作会自动切换为赛前准备。
+              学习计划与赛事提醒分开展示，选择下一道题或进入比赛都只保留一个明确入口。
             </p>
           </div>
 
-          <div className="mt-5 flex flex-col gap-5 lg:flex-row lg:items-stretch lg:gap-8">
-            <div className="flex min-w-0 flex-1 flex-col lg:justify-between">
-              <div className="rounded-xl border border-line bg-card/55 p-4 shadow-[0_8px_20px_-18px_rgba(0,0,0,0.45)]">
-              <div className="flex flex-col gap-3.5 xl:flex-row xl:items-center xl:justify-between xl:gap-6">
-                <div className="min-w-0">
-                  <div className="flex flex-wrap items-center gap-2 text-[11px] text-muted">
-                    <span className="inline-flex items-center gap-1.5">
-                      <BookOpen className="h-3.5 w-3.5 text-brand-300" />
-                      继续图论训练 · {continueTask.title.replace(/^.*· /, '') || continueTask.title}
-                    </span>
-                    <span className="rounded border border-brand/25 bg-brand/10 px-1.5 py-0.5 font-mono text-[9px] uppercase tracking-[0.08em] text-brand-300">
-                      Week focus
-                    </span>
-                  </div>
-                  <div className="mt-1 text-[15px] font-semibold text-ink">
-                    {continueProblem?.title ?? continueTask.title}
-                  </div>
-                  <div className="mt-1.5 flex flex-wrap items-center gap-x-3.5 gap-y-1 text-[11px] text-faint">
-                    <span className="inline-flex items-center gap-1"><Clock3 className="h-3 w-3" /> 预计 {continueTask.minutes} 分钟</span>
-                    <span>本周已完成 {graphProgress.completed}/{graphProgress.total} 个任务</span>
-                    <span className="inline-flex items-center gap-1"><Target className="h-3 w-3" /> 图论 68</span>
-                  </div>
-                </div>
-                <div className="w-full shrink-0 xl:w-[260px]">
-                  <div className="flex items-center justify-between">
-                    <span className="mono-label">Progress</span>
-                    <span className="font-mono text-[12px] text-brand-300">{graphProgress.percent}%</span>
-                  </div>
-                  <Progress value={graphProgress.percent} tone="brand" height="h-1.5" className="mt-2" />
-                  <div className="mt-1.5 flex items-center justify-between text-[10px] text-faint">
-                    <span>课程表：拓扑排序</span>
-                    <span>{graphProgress.completed}/{graphProgress.total}</span>
-                  </div>
-                </div>
-              </div>
+          <div className="mt-5 grid gap-4 lg:grid-cols-[minmax(0,1.45fr)_minmax(280px,1fr)]">
+            <div className="rounded-xl border border-line bg-card/55 p-4 shadow-[0_8px_20px_-18px_rgba(0,0,0,0.45)]">
+              <div className="flex items-center justify-between gap-3"><div className="flex items-center gap-2 text-[11px] font-medium text-brand-300"><BookOpen className="h-3.5 w-3.5" /> 学习计划</div><Link to="/training" className="text-[10px] text-brand-300 transition hover:text-ink">查看全部 →</Link></div>
+              <div className="mt-3 flex flex-col gap-3 sm:flex-row sm:items-end sm:justify-between"><div className="min-w-0"><div className="text-[16px] font-semibold text-ink">{continueProblem?.title ?? continueTask.title}</div><div className="mt-1.5 flex flex-wrap gap-x-3 gap-y-1 text-[10.5px] text-faint"><span>预计 {continueTask.minutes} 分钟</span><span>本周 {graphProgress.completed}/{graphProgress.total} 个任务</span><span>图论 68</span></div></div><Button size="sm" variant="primary" onClick={() => navigate('/problems/' + continueTask.problemId + '?from=training')}>继续学习</Button></div>
+              <div className="mt-3"><Progress value={graphProgress.percent} height="h-1.5" /></div>
             </div>
-
-            <div className="mt-4 flex flex-wrap items-center gap-2">
-              <Button variant="primary" onClick={() => navigate(primaryAction.to)}>
-                <PrimaryIcon className="h-4 w-4" /> {primaryAction.label}
-              </Button>
-              <Button variant="secondary" onClick={() => navigate('/contests')}>
-                <CalendarClock className="h-4 w-4" /> 查看赛程
-              </Button>
-              {role === 'admin' && (
-                <Button variant="ghost" onClick={() => navigate('/admin/contests?create=1')}>
-                  <Plus className="h-4 w-4" /> 组织校内赛事
-                </Button>
-              )}
-              {urgentContest && !registeredLive && (
-                <Button variant="ghost" onClick={() => navigate(`/contests/${urgentContest.id}`)}>
-                  赛前准备
-                </Button>
-              )}
-              </div>
-            </div>
-
-            <div className="hero-rating-card flex shrink-0 items-center gap-5 rounded-2xl border border-line bg-black/20 p-4 sm:gap-7 sm:p-5 lg:self-stretch">
-              <RankSigil rating={user.rating} size={118} />
-              <div className="w-[148px]">
-                <div className="mono-label">CURRENT RATING</div>
-                <div className="mt-1 flex items-end gap-2">
-                  <AnimatedNumber value={user.rating} className="font-display text-[38px] font-semibold leading-none tracking-tight text-ink" />
-                  <span className="mb-1 font-mono text-[10px] text-green">+{user.weeklyGain}</span>
-                </div>
-                <div className="mt-1.5 flex items-center gap-1.5 text-[11px]">
-                  <span style={{ color: tierInfo.tier.color }}>{tierInfo.tier.cn}</span>
-                  <span className="text-faint">·</span>
-                  <span className="font-mono text-[10px] text-faint">{tierInfo.tier.en}</span>
-                </div>
-                <div className="mt-3">
-                  <div className="mb-1 flex items-center justify-between font-mono text-[9px] text-faint">
-                    <span>距离 {tierInfo.next?.cn ?? '下一段位'}</span>
-                    <span>{tierInfo.toNext > 0 ? `${tierInfo.toNext} pts` : 'MAX'}</span>
-                  </div>
-                  <Progress value={tierInfo.progress} tone="brand" height="h-1" />
-                </div>
-                <div className="mt-2 font-mono text-[9px] text-faint">最高 {fmtNum(user.maxRating ?? user.rating)}</div>
-              </div>
+            <div className="rounded-xl border border-line bg-card/55 p-4 shadow-[0_8px_20px_-18px_rgba(0,0,0,0.45)]">
+              <div className="flex items-center justify-between gap-3"><div className="flex items-center gap-2 text-[11px] font-medium text-brand-300"><Trophy className="h-3.5 w-3.5" /> 比赛提醒</div><Link to="/contests" className="text-[10px] text-brand-300 transition hover:text-ink">竞赛中心 →</Link></div>
+              {urgentContest ? <><div className="mt-3 text-[13px] font-semibold text-ink">{urgentContest.title}</div><div className="mt-1.5 text-[10.5px] text-faint">{registeredLive ? '正在进行' : fmtDate(urgentContest.startAt) + ' ' + fmtTime(urgentContest.startAt) + ' 开赛'}</div><Button size="sm" variant={registeredLive ? 'primary' : 'secondary'} className="mt-3" onClick={() => navigate(registeredLive ? '/contests/' + urgentContest.id + '/arena' : '/contests/' + urgentContest.id)}>{registeredLive ? '进入赛场' : '查看准备事项'}</Button></> : <><div className="mt-3 text-[12px] leading-5 text-muted">暂无已通过报名的比赛。可前往竞赛中心查看可报名赛事。</div><Link to="/contests" className="mt-2 inline-flex items-center gap-1 text-[11px] text-brand-300">发现赛事 <ArrowRight className="h-3 w-3" /></Link></>}
             </div>
           </div>
-
+          <div className="mt-4 rounded-xl border border-line bg-card/45 p-4">
+            <div className="flex flex-col gap-4 lg:flex-row lg:items-center lg:justify-between"><div className="min-w-0"><div className="text-[11px] font-medium text-muted">赛事积分 <span className="font-normal text-faint">（Rating）</span></div><div className="mt-1 flex flex-wrap items-end gap-2"><span className="font-display text-[30px] font-semibold leading-none text-ink">{fmtNum(user.rating)}</span><span className="text-[12px] font-medium text-green">+{user.weeklyGain}</span><span className="text-[10.5px] text-faint">{tierInfo.tier.cn} · {tierInfo.tier.en}</span></div><div className="mt-2 max-w-2xl text-[10px] leading-5 text-faint">积分来自正式赛事的赛后结算：初始分 + 历史赛事表现 + 名次与胜场；本次演示为固定样例数据，接入后端后由赛事服务统一结算。</div></div><div className="flex shrink-0 items-center gap-4"><RankSigil rating={user.rating} size={62} showTier={false} /><div className="w-32"><div className="mb-1 flex justify-between text-[9px] text-faint"><span>距 {tierInfo.next?.cn ?? '下一段位'}</span><span>{tierInfo.toNext > 0 ? tierInfo.toNext + ' pts' : 'MAX'}</span></div><Progress value={tierInfo.progress} height="h-1" /><div className="mt-1 text-[9px] text-faint">最高 {fmtNum(user.maxRating ?? user.rating)}</div></div></div></div>
+          </div>
           {urgentContest && (
             <p className={cn('mt-3 text-[11px]', registeredLive ? 'text-rose' : 'text-amber')}>
               {registeredLive
@@ -334,7 +265,7 @@ export function Dashboard() {
               action={
                 <div className="flex items-center gap-2">
                   <span className="font-mono text-[10px] text-faint">{currentUserStats.todaySolved}/{currentUserStats.todayGoal}</span>
-                  <Link to="/training" className="text-[10px] text-brand-300 transition hover:text-ink">训练中心 →</Link>
+                  <Link to="/training" className="text-[10px] text-brand-300 transition hover:text-ink">学习计划 →</Link>
                 </div>
               }
             />
@@ -477,99 +408,6 @@ export function Dashboard() {
                 <div className="mono-label">待提升</div>
                 <div className="mt-1 text-[11px] text-ink">图论 <span className="font-mono text-[9px] text-amber">68</span></div>
               </div>
-            </div>
-          </Panel>
-
-          {/* arena pulse */}
-          <Panel className="overflow-hidden">
-            <div className="border-b border-line px-4 py-3">
-              <div className="flex items-center justify-between">
-                <div>
-                  <div className="mono-label">ARENA PULSE</div>
-                  <div className="mt-1 text-[13px] font-semibold text-ink">竞技信号</div>
-                </div>
-                <Link to={pulseTab === 'ranking' ? '/rankings' : '/contests'} className="text-[10px] text-faint transition hover:text-ink">全部 →</Link>
-              </div>
-              <div className="mt-3 flex items-center gap-1 rounded-lg border border-line bg-surface/50 p-0.5">
-                {([
-                  ['upcoming', '即将开始'],
-                  ['ranking', '全球榜'],
-                  ['recent', '最近赛事'],
-                ] as const).map(([key, label]) => (
-                  <button
-                    key={key}
-                    onClick={() => setPulseTab(key)}
-                    className={cn('flex-1 rounded-md px-2 py-1.5 text-[9.5px] transition', pulseTab === key ? 'bg-ghost-strong text-ink' : 'text-faint hover:text-muted')}
-                  >
-                    {label}
-                  </button>
-                ))}
-              </div>
-            </div>
-            <div className="p-3">
-              <AnimatePresence mode="wait" initial={false}>
-                <motion.div key={pulseTab} initial={{ opacity: 0, y: 8 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0, y: -6 }} transition={{ duration: 0.2 }}>
-                  {pulseTab === 'upcoming' && (
-                    <div className="space-y-2">
-                      {upcoming.map((contest) => (
-                        <Link key={contest.id} to={`/contests/${contest.id}`} className="group flex items-center gap-2.5 rounded-lg border border-line bg-ghost p-2.5 transition hover:border-brand/25">
-                          <ContestCover cover={contest.cover} className="h-10 w-10 shrink-0 rounded-lg">
-                            <div className="absolute inset-0 flex items-center justify-center font-mono text-[8px] text-white/60">{contest.code.slice(0, 2)}</div>
-                          </ContestCover>
-                          <div className="min-w-0 flex-1">
-                            <div className="truncate text-[10.5px] font-medium text-ink transition group-hover:text-brand-300">{contest.title}</div>
-                            <div className="mt-0.5 font-mono text-[8px] text-faint">{fmtDate(contest.startAt)} {fmtTime(contest.startAt)}</div>
-                          </div>
-                          <Countdown target={contest.startAt} className="shrink-0 text-[9px] text-cyan" placeholder="进行中" />
-                        </Link>
-                      ))}
-                      {upcoming.length === 0 && <div className="py-6 text-center text-[10px] text-faint">近期暂无即将开始的赛事</div>}
-                    </div>
-                  )}
-
-                  {pulseTab === 'ranking' && (
-                    <div>
-                      <div className="space-y-0.5">
-                        {topPlayers.map((player, i) => (
-                          <div key={player.id} className="flex items-center gap-2.5 rounded-lg px-1 py-1.5">
-                            <span className={cn('w-4 text-center font-display text-[10px] font-semibold', i === 0 ? 'text-amber' : i === 1 ? 'text-[#CBD5E4]' : i === 2 ? 'text-[#D8956B]' : 'text-faint')}>{i + 1}</span>
-                            <Avatar name={player.name} hue={player.hue} size="xs" />
-                            <div className="min-w-0 flex-1">
-                              <div className="truncate text-[10.5px] text-ink">{player.name} <span className="font-mono text-[8px] text-faint">@{player.handle}</span></div>
-                              <div className="truncate text-[8px] text-faint">{player.school}</div>
-                            </div>
-                            <span className="font-mono text-[10px] text-muted">{fmtNum(player.rating)}</span>
-                          </div>
-                        ))}
-                      </div>
-                      <div className="mt-2 flex items-center justify-between rounded-lg border border-brand/15 bg-brand/[0.06] px-2.5 py-2">
-                        <span className="text-[9px] text-muted">我的排名 <span className="font-mono text-brand-300">#{currentUserStats.globalRank}</span></span>
-                        <span className="font-mono text-[9.5px] text-ink">{fmtNum(user.rating)}</span>
-                      </div>
-                    </div>
-                  )}
-
-                  {pulseTab === 'recent' && (
-                    <div className="space-y-2">
-                      {endedContests.map((contest, i) => (
-                        <Link key={contest.id} to={`/contests/${contest.id}`} className="group flex items-center gap-3 rounded-lg px-1 py-2 transition hover:bg-ghost">
-                          <ContestCover cover={contest.cover} className="h-9 w-9 shrink-0 rounded-lg">
-                            <div className="absolute inset-0 flex items-center justify-center font-mono text-[8px] text-white/55">{contest.code.slice(0, 2)}</div>
-                          </ContestCover>
-                          <div className="min-w-0 flex-1">
-                            <div className="truncate text-[10px] text-ink transition group-hover:text-brand-300">{contest.title}</div>
-                            <div className="mt-0.5 font-mono text-[7.5px] text-faint">{fmtDate(contest.endAt)} · {fmtNum(contest.participantCount)} 人</div>
-                          </div>
-                          <div className="text-right">
-                            <div className="font-mono text-[9px] text-ink">TOP {i === 0 ? '8%' : '15%'}</div>
-                            <div className="font-mono text-[8px] text-green">+{i === 0 ? 82 : 46}</div>
-                          </div>
-                        </Link>
-                      ))}
-                    </div>
-                  )}
-                </motion.div>
-              </AnimatePresence>
             </div>
           </Panel>
 

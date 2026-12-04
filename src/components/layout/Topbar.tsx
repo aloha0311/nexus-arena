@@ -32,7 +32,7 @@ const titleMap: { match: (path: string) => boolean; title: string }[] = [
   { match: (p) => p.startsWith('/training'), title: '学习计划' },
   { match: (p) => p.startsWith('/rankings'), title: '排行榜' },
   { match: (p) => p.startsWith('/my-registrations'), title: '我的报名' },
-  { match: (p) => p.startsWith('/my-teams'), title: '组队与队伍' },
+  { match: (p) => p.startsWith('/my-teams'), title: '组队广场' },
   { match: (p) => p.startsWith('/messages'), title: '消息中心' },
   { match: (p) => p.startsWith('/profile'), title: '个人中心' },
 ]
@@ -103,8 +103,7 @@ export function Topbar({
         </button>
 
         <div className="min-w-0">
-          <div className="text-[10.5px] text-faint">竞赛</div>
-          <div className="truncate text-[13px] font-medium text-ink sm:mt-0.5">{title}</div>
+          <div className="truncate text-[18px] font-semibold tracking-[-0.02em] text-ink sm:text-[20px]">{title}</div>
         </div>
 
         <div className="ml-auto flex items-center gap-2">

@@ -165,15 +165,7 @@ export function Training() {
                 <Sparkles className="h-3.5 w-3.5 text-brand-300" />
                 进度只统计「已通过」的题目，完成数与百分比使用同一口径。
               </div>
-              <Button
-                variant="secondary"
-                size="sm"
-                onClick={() => {
-                  toast('info', '训练复盘已生成', `${plan.short} 已完成 ${progress.completed}/${progress.total}；建议下一项：${progress.next?.title ?? '回顾错题'}。`)
-                }}
-              >
-                生成本周复盘
-              </Button>
+
             </div>
           </div>
         </Panel>
@@ -200,7 +192,15 @@ export function Training() {
               <span>本周提交 / 通过</span>
               <span>7 天</span>
             </div>
-            <ActivityBars data={weeklyActivity} height={170} />
+            <ActivityBars data={weeklyActivity} height={150} />
+            <div className="mt-3 grid grid-cols-3 gap-2 text-center">
+              {[{v: progress.completed + '/' + progress.total, l: '完成任务'}, {v: progress.percent + '%', l: '计划完成度'}, {v: Math.max(0, plan.weeklyTarget - progress.completed), l: '距目标题数'}].map((x) => <div key={x.l} className="rounded-lg border border-line bg-ghost px-2 py-2"><div className="font-display text-[15px] font-semibold text-ink">{x.v}</div><div className="mt-0.5 text-[9px] text-faint">{x.l}</div></div>)}
+            </div>
+            <div className="mt-3 rounded-lg border border-line bg-ghost px-3 py-2.5">
+              <div className="flex items-center justify-between text-[10px] text-faint"><span>能力提升重点</span><span>{plan.abilityLabel}</span></div>
+              <div className="mt-2"><Progress value={plan.abilityScore} height="h-1.5" tone="brand" /></div>
+              <div className="mt-1 text-[9.5px] text-faint">按最近提交的标签通过率计算</div>
+            </div>
           </div>
           <div className="mt-3 flex items-center gap-2 rounded-lg border border-amber/15 bg-amber/[0.05] px-3 py-2">
             <Flame className="h-3.5 w-3.5 shrink-0 text-amber" />

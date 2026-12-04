@@ -318,11 +318,13 @@ export function ContestDetail() {
         <div className="space-y-5 lg:col-span-8">
           <div className="flex items-center justify-between">
             <Tabs
-              tabs={[
-                { key: 'overview', label: '赛事概览' },
-                { key: 'problems', label: '题目列表', count: contest.problemIds.length },
-                { key: 'board', label: '排行榜', count: scoreboard.length },
-              ]}
+              tabs={status === 'upcoming'
+                ? [{ key: 'overview', label: '赛事概览' }]
+                : [
+                    { key: 'overview', label: '赛事概览' },
+                    { key: 'problems', label: status === 'ended' ? '赛后题目' : '题目列表', count: contest.problemIds.length },
+                    { key: 'board', label: status === 'ended' ? '最终榜单' : '排行榜', count: scoreboard.length },
+                  ]}
               value={tab}
               onChange={(v) => setTab(v as typeof tab)}
             />
@@ -418,20 +420,7 @@ export function ContestDetail() {
                 </div>
               </Panel>
 
-              <Panel className="p-5 sm:p-6">
-                <SectionH title="赛事公告" icon={<Megaphone className="h-3.5 w-3.5" />} action={<Badge tone="cyan">{contest.announcements.length} 条</Badge>} />
-                <div className="space-y-3">
-                  {contest.announcements.map((a, i) => (
-                    <div key={i} className="rounded-xl border border-line bg-ghost p-3.5">
-                      <div className="flex flex-wrap items-center justify-between gap-2">
-                        <span className="text-[12px] font-medium text-ink">{a.title}</span>
-                        <span className="font-mono text-[9px] text-faint">{a.time}</span>
-                      </div>
-                      <p className="mt-1.5 text-[11px] leading-5 text-muted">{a.body}</p>
-                    </div>
-                  ))}
-                </div>
-              </Panel>
+
             </>
           )}
 
@@ -545,6 +534,21 @@ export function ContestDetail() {
 
         {/* sidebar */}
         <div className="space-y-5 lg:col-span-4">
+          <Panel className="p-5 sm:p-6">
+                <SectionH title="赛事公告" icon={<Megaphone className="h-3.5 w-3.5" />} action={<Badge tone="cyan">{contest.announcements.length} 条</Badge>} />
+                <div className="space-y-3">
+                  {contest.announcements.map((a, i) => (
+                    <div key={i} className="rounded-xl border border-line bg-ghost p-3.5">
+                      <div className="flex flex-wrap items-center justify-between gap-2">
+                        <span className="text-[12px] font-medium text-ink">{a.title}</span>
+                        <span className="font-mono text-[9px] text-faint">{a.time}</span>
+                      </div>
+                      <p className="mt-1.5 text-[11px] leading-5 text-muted">{a.body}</p>
+                    </div>
+                  ))}
+                </div>
+              </Panel>
+
           <Panel className="p-4">
             <div className="flex items-center justify-between">
               <span className="text-[12px] font-medium text-ink">报名条件</span>

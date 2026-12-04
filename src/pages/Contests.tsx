@@ -246,7 +246,7 @@ export function Contests() {
                 </div>
                 <Countdown
                   target={featureStatus === 'live' ? feature.endAt : feature.startAt}
-                  className="mt-1 block text-[15px] font-semibold text-white"
+                  className="mt-1 block text-[18px] font-semibold text-white"
                   placeholder="已开始"
                 />
               </div>
@@ -258,6 +258,10 @@ export function Contests() {
                   {feature.title}
                 </h2>
                 <p className="mt-1 text-[11.5px] text-white/50">{feature.subtitle}</p>
+                <div className="mt-3 grid max-w-xl gap-2 rounded-lg border border-white/15 bg-black/25 px-3 py-2 text-[10px] text-white/75 sm:grid-cols-2">
+                  <div><span className="text-white/40">报名截止</span><div className="mt-0.5 font-mono text-[12px] font-medium text-white">{fmtDate(feature.registerBy)} {fmtTime(feature.registerBy)}</div></div>
+                  <div><span className="text-white/40">比赛时间</span><div className="mt-0.5 font-mono text-[12px] font-medium text-white">{fmtDate(feature.startAt)} {fmtTime(feature.startAt)}–{fmtTime(feature.endAt)}</div></div>
+                </div>
                 <div className="mt-4 flex flex-wrap items-center gap-x-5 gap-y-2 font-mono text-[9px] text-white/45">
                   <span className="flex items-center gap-1.5">
                     <CalendarClock className="h-3 w-3" /> {fmtDate(feature.startAt)} {fmtTime(feature.startAt)} – {fmtTime(feature.endAt)}
@@ -341,12 +345,7 @@ export function Contests() {
                 </div>
               </button>
             )}
-            <div className="flex items-center justify-between rounded-xl border border-line bg-ghost px-3 py-2.5">
-              <span className="font-mono text-[8px] uppercase tracking-[0.14em] text-faint">Season pulse</span>
-              <span className="flex items-center gap-1.5 font-mono text-[9px] text-green">
-                <span className="h-1 w-1 rounded-full bg-green" /> {liveContests.length + upcomingContests.length} arenas ahead
-              </span>
-            </div>
+
           </div>
         </div>
       )}
