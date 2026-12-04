@@ -189,7 +189,7 @@ export function Login() {
 
   const titles: Record<Mode, { eyebrow: string; title: string; desc: string }> = {
     login: { eyebrow: 'MEMBER ACCESS', title: '进入 竞赛', desc: '登录后继续你的赛程、训练与 Rating 记录。' },
-    register: { eyebrow: 'CREATE IDENTITY', title: '创建竞技身份', desc: '一个账号，接入题库、赛事与 AI 训练工作区。' },
+    register: { eyebrow: 'CREATE IDENTITY', title: '创建竞技身份', desc: '一个账号，接入题库、赛事与学习计划。' },
     phone: { eyebrow: 'FAST PASS', title: '手机验证码登录', desc: '演示环境使用固定验证码，不发送真实短信。' },
     forgot: { eyebrow: 'RECOVERY', title: '找回密码', desc: '输入注册邮箱，我们会发送重置链接（演示）。' },
   }

@@ -43,7 +43,7 @@ export function Sidebar({
   const { user, contests, role, notifications, authed } = useApp()
   const unreadCount = notifications.filter((item) => !item.read).length
   const { tier } = tierOf(user.rating)
-  const liveCount = contests.filter((c) => Date.now() >= c.startAt && Date.now() < c.endAt).length
+  const liveCount = contests.filter((c) => c.form !== 'simulation' && Date.now() >= c.startAt && Date.now() < c.endAt).length
 
   return (
     <>
@@ -104,7 +104,7 @@ export function Sidebar({
                           <span className="absolute inline-flex h-full w-full animate-pulse-ring rounded-full bg-rose opacity-70" />
                           <span className="relative inline-flex h-1 w-1 rounded-full bg-rose" />
                         </span>
-                        LIVE {liveCount}
+                        LIVE
                       </span>
                     )}
                   </>

@@ -75,7 +75,6 @@ export function MyTeams() {
             <h2 className="text-[14px] font-semibold text-ink">正在招募</h2>
             <p className="mt-1 text-[11px] text-muted">找到合适的队伍后，使用队长提供的邀请码加入。</p>
           </div>
-          <div className="flex gap-2"><Button variant="secondary" size="sm" onClick={() => setJoinOpen(true)}><UserPlus className="h-3.5 w-3.5" /> 邀请码加入</Button><Button variant="primary" size="sm" onClick={() => setCreateOpen(true)}><Plus className="h-3.5 w-3.5" /> 发布组队</Button></div>
         </div>
         <div className="grid gap-3 md:grid-cols-2">
           {teams.filter((team) => !team.members.some((member) => member.playerId === user.id) && team.members.length < (contests.find((c) => c.id === team.contestId)?.teamMax ?? 3)).map((team) => {

@@ -49,10 +49,13 @@ import { CampusConstellation } from '../components/brand/CampusConstellation'
 
 type LegalKind = 'about' | 'help' | 'rules' | 'terms' | 'privacy' | null
 
+// 一期暂不对外展示 AI Copilot；保留实现，二期可恢复首页入口。
+const SHOW_AI_COPILOT = false
+
 const NAV = [
   { href: '#arenas', label: '赛事' },
   { href: '#live', label: '实时竞技' },
-  { href: '#ai', label: 'AI Copilot' },
+  ...(SHOW_AI_COPILOT ? [{ href: '#ai', label: 'AI Copilot' }] : []),
   { href: '#campus', label: '高校生态' },
 ]
 
@@ -93,9 +96,9 @@ const legalCopy: Record<Exclude<LegalKind, null>, { title: string; body: string[
   about: {
     title: '关于 竞赛',
     body: [
-      '竞赛 是一个面向高校、算法竞赛选手、CTF 爱好者与赛事组织者的 AI Native 竞赛平台。产品以 OJ 为核心，连接赛事、训练、排名与 AI 助教。',
-      '当前页面是 竞赛 2.0 的产品原型：所有用户、赛事、提交、排名与 AI 对话均为可交互的模拟数据，用于展示产品体验与信息架构。',
-      '设计与工程目标：专业竞技氛围、编辑式信息布局、统一设计系统、为未来真实判题、认证与 AI 服务保留清晰接口。',
+      '竞赛是面向高校算法竞赛选手和赛事组织者的平台，提供在线练习、赛事报名和排行榜。',
+      '当前页面为产品原型，用户、赛事、提交与排名均为模拟数据，用于展示产品体验。',
+      '后续接入真实判题和认证服务时，以正式服务说明为准。',
     ],
   },
   help: {
@@ -104,7 +107,6 @@ const legalCopy: Record<Exclude<LegalKind, null>, { title: string; body: string[
       '登录：点击右上角「登录」进入双栏登录页，可使用选手或管理员演示账号快速进入。管理员账号可访问运营控制台。',
       '刷题：题库中心支持难度、分类、通过状态筛选；进入工作台后可运行、提交并查看模拟评测。',
       '赛事：竞赛大厅可筛选、报名；开赛后进入竞赛工作台，包含倒计时、题目、编辑器与实时榜单。',
-      'AI：在 AI Copilot 或刷题页 AI 抽屉中使用分层提示、代码审查与讲解；演示模式不会调用真实模型。',
     ],
   },
   rules: {
@@ -119,7 +121,7 @@ const legalCopy: Record<Exclude<LegalKind, null>, { title: string; body: string[
   terms: {
     title: '用户协议（演示）',
     body: [
-      '本原型不收集真实身份信息。账号、赛事、提交与 AI 对话均为模拟数据，仅保存在当前浏览器的本地会话。',
+      '本原型不收集真实身份信息。账号、赛事与提交均为模拟数据，仅保存在当前浏览器的本地会话。',
       '示例协议用于展示产品交互，不构成真实服务承诺、法律条款或数据处理协议。',
       '接入真实服务时，需补充账号安全、未成年人保护、数据跨境、内容审核与赛事反作弊条款。',
     ],
@@ -313,7 +315,7 @@ export function MarketingHome() {
                 让每一次算法挑战，都成为能力进阶的起点。
               </p>
               <p className="mt-2 max-w-lg text-[12.5px] leading-6 text-white/45">
-                AI Native 竞赛平台：在线评测、专业赛事、实时排名与算法助教，在一个竞技场中完成从练习到登顶的全部过程。
+                在线练习、专业赛事与实时排名，在一个平台完成从训练到参赛的全过程。
               </p>
 
               <div className="mt-7 flex flex-wrap items-center gap-3">
@@ -766,7 +768,7 @@ export function MarketingHome() {
       </section>
 
       {/* ---------------- AI ---------------- */}
-      <section id="ai" className="dark-visual relative scroll-mt-24 overflow-hidden bg-[#060A12] py-20 lg:py-28">
+      {SHOW_AI_COPILOT && <section id="ai" className="dark-visual relative scroll-mt-24 overflow-hidden bg-[#060A12] py-20 lg:py-28">
         <div className="pointer-events-none absolute inset-0">
           <div className="absolute inset-0 bg-[radial-gradient(50%_45%_at_78%_20%,rgba(114,91,255,.2),transparent_60%),radial-gradient(40%_35%_at_12%_70%,rgba(0,217,255,.08),transparent_60%)]" />
           <div className="absolute inset-0 opacity-[0.12] [background-image:linear-gradient(rgba(255,255,255,.06)_1px,transparent_1px),linear-gradient(90deg,rgba(255,255,255,.06)_1px,transparent_1px)] [background-size:64px_64px] [mask-image:radial-gradient(ellipse_70%_60%_at_50%_50%,#000_20%,transparent_75%)]" />
@@ -842,13 +844,13 @@ export function MarketingHome() {
             </Reveal>
           </div>
         </div>
-      </section>
+      </section>}
 
       {/* ---------------- campus ---------------- */}
       <section id="campus" className="relative scroll-mt-24 px-4 py-20 sm:px-6 lg:px-10 lg:py-28">
         <div className="mx-auto max-w-[1440px]">
           <SectionHead
-            index="04"
+            index={SHOW_AI_COPILOT ? '04' : '03'}
             eyebrow="Campus ecosystem / 128 universities"
             title="一所学校的荣誉，也是整个赛区的坐标。"
             description="高校榜、团队荣誉、校内训练与赛事组织被连接在同一张竞技网络里，让校园之间的较量持续发生。"
@@ -963,7 +965,7 @@ export function MarketingHome() {
                 </span>
               </Link>
               <p className="mt-4 max-w-sm text-[11.5px] leading-6 text-muted">
-                AI Native Competitive Programming & Cyber Competition Platform. 以 OJ 为核心，连接赛事、训练、排名与智能助教。
+                高校竞赛平台，连接在线练习、赛事与排名。
               </p>
               <div className="mt-5 flex items-center gap-2 font-mono text-[8.5px] uppercase tracking-[0.14em] text-faint">
                 <span className="flex items-center gap-1.5"><span className="h-1 w-1 rounded-full bg-green" /> All systems operational</span>
@@ -978,7 +980,7 @@ export function MarketingHome() {
                 <div className="mt-3 space-y-2">
                   <button onClick={() => go('/contests')} className="block text-[11px] text-muted transition hover:text-ink">赛事中心</button>
                   <button onClick={() => go('/problems')} className="block text-[11px] text-muted transition hover:text-ink">题库中心</button>
-                  <button onClick={() => go('/copilot')} className="block text-[11px] text-muted transition hover:text-ink">AI Copilot</button>
+                  {SHOW_AI_COPILOT && <button onClick={() => go('/copilot')} className="block text-[11px] text-muted transition hover:text-ink">AI Copilot</button>}
                   <button onClick={() => go('/rankings')} className="block text-[11px] text-muted transition hover:text-ink">排行榜</button>
                 </div>
               </div>
@@ -996,7 +998,7 @@ export function MarketingHome() {
                 <div className="mt-3 space-y-2">
                   <button onClick={() => go('/rankings')} className="block text-[11px] text-muted transition hover:text-ink">高校排行榜</button>
                   <button onClick={() => navigate('/admin/contests')} className="block text-[11px] text-muted transition hover:text-ink">赛事组织</button>
-                  <button onClick={() => navigate('/copilot')} className="block text-[11px] text-muted transition hover:text-ink">AI 助手</button>
+                  {SHOW_AI_COPILOT && <button onClick={() => navigate('/copilot')} className="block text-[11px] text-muted transition hover:text-ink">AI 助手</button>}
                   <button onClick={() => openLegal('about')} className="block text-[11px] text-muted transition hover:text-ink">关于 竞赛</button>
                 </div>
               </div>

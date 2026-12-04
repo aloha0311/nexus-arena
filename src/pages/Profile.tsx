@@ -42,7 +42,6 @@ const badgeDefs = [
   { id: 'b5', name: '图论大师', desc: '图论题目通过 50 道', icon: Target, tone: 'text-green border-green/25 bg-green/10', earned: false, date: '' },
   { id: 'b6', name: '完美提交', desc: '一次提交通过 Hard 题', icon: CheckCircle2, tone: 'text-green border-green/25 bg-green/10', earned: true, date: '2025.09' },
   { id: 'b7', name: '夜猫子', desc: '凌晨时段完成训练', icon: Clock3, tone: 'text-brand-300 border-brand/25 bg-brand/10', earned: true, date: '2025.06' },
-  { id: 'b8', name: 'AI 搭档', desc: '使用 AI 助教完成 20 次复盘', icon: Sparkles, tone: 'text-cyan border-cyan/25 bg-cyan/10', earned: true, date: '2025.11' },
   { id: 'b9', name: '赛季前十', desc: '赛季结算进入全球前十', icon: Medal, tone: 'text-amber border-amber/25 bg-amber/10', earned: false, date: '' },
   { id: 'b10', name: '团队之光', desc: '随队伍获得赛事冠军', icon: Users, tone: 'text-rose border-rose/25 bg-rose/10', earned: false, date: '' },
 ]

@@ -36,7 +36,6 @@ const pages: Item[] = [
   { id: 'page-problems', group: '页面', label: '题库中心', hint: '在线评测与刷题', to: '/problems', icon: BookOpen },
   { id: 'page-training', group: '页面', label: '学习计划', hint: '题单与专项训练', to: '/training', icon: Sparkles },
   { id: 'page-rankings', group: '页面', label: '排行榜', hint: '全球、高校与团队排名', to: '/rankings', icon: Trophy },
-  { id: 'page-copilot', group: '页面', label: 'AI Copilot', hint: '算法导师与代码审查', to: '/copilot', icon: Sparkles },
   { id: 'page-profile', group: '页面', label: '个人中心', hint: '能力画像与提交记录', to: '/profile', icon: UserRound },
   { id: 'page-admin', group: '页面', label: '管理控制台', hint: '赛事、题目与判题运营', to: '/admin', icon: Users },
 ]

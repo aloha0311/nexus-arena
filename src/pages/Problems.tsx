@@ -103,6 +103,8 @@ export function Problems() {
   const totalPages = Math.max(1, Math.ceil(filtered.length / PAGE_SIZE))
   const safePage = Math.min(page, totalPages)
   const pageItems = filtered.slice((safePage - 1) * PAGE_SIZE, safePage * PAGE_SIZE)
+  const firstVisiblePage = Math.max(1, Math.min(safePage - 2, totalPages - 4))
+  const visiblePages = Array.from({ length: Math.min(5, totalPages) }, (_, i) => firstVisiblePage + i)
 
   const reset = () => {
     setQuery('')
@@ -273,6 +275,13 @@ export function Problems() {
         </span>
       </div>
 
+      <div className="mb-2 flex items-center justify-between gap-3 text-[11px] text-muted">
+        <span>第 {safePage} / {totalPages} 页 · 每页 {PAGE_SIZE} 题</span>
+        <div className="flex items-center gap-1">
+          <button onClick={() => setPage(safePage - 1)} disabled={safePage <= 1} className="rounded-lg border border-line p-1.5 text-faint transition hover:text-ink disabled:opacity-30" aria-label="上一页"><ChevronLeft className="h-3.5 w-3.5" /></button>
+          <button onClick={() => setPage(safePage + 1)} disabled={safePage >= totalPages} className="rounded-lg border border-line p-1.5 text-faint transition hover:text-ink disabled:opacity-30" aria-label="下一页"><ChevronRight className="h-3.5 w-3.5" /></button>
+        </div>
+      </div>
       <Panel className="overflow-hidden">
         <div className="hidden grid-cols-[36px_58px_minmax(0,1fr)_74px_minmax(0,1.1fr)_84px_34px] items-center gap-3 border-b border-line px-4 py-2 lg:grid">
           <span className="table-head">状态</span>
@@ -407,15 +416,17 @@ export function Problems() {
             <button onClick={() => setPage(Math.max(1, safePage - 1))} disabled={safePage <= 1} className="rounded-lg border border-line-strong p-1.5 text-faint transition hover:text-ink disabled:opacity-30" aria-label="上一页">
               <ChevronLeft className="h-3.5 w-3.5" />
             </button>
-            {Array.from({ length: Math.min(5, totalPages) }).map((_, i) => (
+            {firstVisiblePage > 1 && <span className="text-faint">…</span>}
+            {visiblePages.map((pageNumber) => (
               <button
-                key={i}
-                onClick={() => setPage(i + 1)}
-                className={cn('h-7 w-7 rounded-lg font-mono text-[10px] transition', safePage === i + 1 ? 'bg-brand/20 text-brand-300' : 'text-faint hover:text-ink')}
+                key={pageNumber}
+                onClick={() => setPage(pageNumber)}
+                className={cn('h-7 w-7 rounded-lg font-mono text-[10px] transition', safePage === pageNumber ? 'bg-brand/20 text-brand-300' : 'text-faint hover:text-ink')}
               >
-                {i + 1}
+                {pageNumber}
               </button>
             ))}
+            {visiblePages[visiblePages.length - 1] < totalPages && <span className="text-faint">…</span>}
             <button onClick={() => setPage(Math.min(totalPages, safePage + 1))} disabled={safePage >= totalPages} className="rounded-lg border border-line-strong p-1.5 text-faint transition hover:text-ink disabled:opacity-30" aria-label="下一页">
               <ChevronRight className="h-3.5 w-3.5" />
             </button>

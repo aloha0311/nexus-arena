@@ -340,25 +340,6 @@ export function ContestDetail() {
             <span className="hidden font-mono text-[9px] text-faint sm:block">{contest.code}</span>
           </div>
 
-          {(registered || registration) && (
-            <Panel className="p-4 sm:p-5">
-              <div className="flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between">
-                <div>
-                  <div className="flex items-center gap-2"><span className="text-[13px] font-medium text-ink">报名状态</span><Badge tone={registration?.status === 'pending' ? 'amber' : registration?.status === 'rejected' ? 'rose' : registration?.status === 'withdrawn' ? 'neutral' : 'green'}>{registration?.status === 'pending' ? '待审核' : registration?.status === 'rejected' ? '已驳回' : registration?.status === 'withdrawn' ? '已撤回' : registration?.status === 'completed' ? '已完赛' : '已通过'}</Badge></div>
-                  <p className="mt-2 text-[11px] leading-5 text-muted">{registration?.status === 'pending' ? '已提交报名，老师审核通过后才能进入赛场。' : registration?.status === 'rejected' ? registration.rejectReason || '审核未通过，请修改资料后重报。' : registration?.status === 'withdrawn' ? '报名已撤回，截止前可以重新提交。' : '报名已通过，开赛后可使用赛场。'}</p>
-                </div>
-                <div className="flex gap-2">
-                  {registration?.status === 'pending' && <Button size="sm" variant="secondary" onClick={handleWithdraw}>撤回报名</Button>}
-                  {(registration?.status === 'rejected' || registration?.status === 'withdrawn') && <Button size="sm" variant="primary" onClick={handleRegister}>{registration.status === 'rejected' ? '修改并重报' : '重新报名'}</Button>}
-                  <Button size="sm" variant="ghost" onClick={() => navigate('/my-registrations')}>我的报名</Button>
-                </div>
-              </div>
-              <div className="mt-4 grid grid-cols-3 gap-2 text-center text-[10px]">
-                {['提交报名', '等待审核', registration?.status === 'approved' || registration?.status === 'completed' ? '审核通过' : '审核结果'].map((step, i) => <div key={step} className={cn('rounded-lg border px-2 py-2', i === 0 || (i === 1 && registration?.status === 'pending') || (i === 2 && (registration?.status === 'approved' || registration?.status === 'completed')) ? 'border-brand/25 bg-brand/[0.06] text-brand-300' : 'border-line bg-ghost text-faint')}>{step}</div>)}
-              </div>
-            </Panel>
-          )}
-
           {isTeam && (
             <Panel className="p-4 sm:p-5">
               <SectionH title="我的队伍" icon={<Users className="h-3.5 w-3.5" />} action={<Button size="sm" variant="ghost" onClick={() => navigate('/my-teams')}>管理队伍</Button>} />
