@@ -8,6 +8,7 @@ import {
   useState,
   type ReactNode,
 } from 'react'
+import { useLocation } from 'react-router-dom'
 import {
   adminLogs as seedAdminLogs,
   adminRegistrations as seedAdminRegistrations,
@@ -25,6 +26,10 @@ import type {
   AppNotification,
   CompetitionTeam,
   Contest,
+  ContestEvent,
+  Grant,
+  JudgeNodeStatus,
+  PermissionKey,
   Player,
   Problem,
   Registration,
@@ -35,6 +40,14 @@ import type {
   Toast,
   Verdict,
 } from './types'
+import {
+  currentTeacher,
+  normalizeContest,
+  seedContestEvents,
+  seedGrants,
+  seedJudgeNodes,
+  seedTeachers,
+} from './teacher'
 
 export type ThemeMode = 'dark' | 'light'
 export type AuthMethod = 'password' | 'phone' | 'demo' | 'register' | 'demo-admin'
@@ -44,6 +57,8 @@ const STORAGE = {
   teams: 'nexus.teams.v1',
   notifications: 'nexus.notifications.v1',
   drafts: 'nexus.drafts.v1',
+  grants: 'nexus.grants.v6',
+  contestEvents: 'nexus.contest-events.v1',
 }
 
 function readJson<T>(key: string, fallback: T): T {
@@ -182,6 +197,35 @@ const removeStorage = (key: string) => {
   }
 }
 
+/** 登录会话只保存在当前标签页：关闭标签或重新打开站点即退出，不会自动登录。 */
+const readSession = (key: string, fallback: string) => {
+  try {
+    return window.sessionStorage.getItem(key) ?? fallback
+  } catch {
+    return fallback
+  }
+}
+const writeSession = (key: string, value: string) => {
+  try {
+    window.sessionStorage.setItem(key, value)
+  } catch {
+    /* storage unavailable */
+  }
+}
+const removeSession = (key: string) => {
+  try {
+    window.sessionStorage.removeItem(key)
+  } catch {
+    /* storage unavailable */
+  }
+  // 清理旧版本残留在 localStorage 的登录态，避免打开站点自动登录
+  try {
+    window.localStorage.removeItem(key)
+  } catch {
+    /* ignore */
+  }
+}
+
 interface AppState {
   user: Player
   role: 'player' | 'admin'
@@ -199,11 +243,17 @@ interface AppState {
   adminRegistrations: AdminRegistration[]
   logs: AdminLog[]
   toasts: Toast[]
+  /** 教师端：题库、授权、赛事操作记录与判题节点 */
+  grants: Grant[]
+  contestEvents: ContestEvent[]
+  judgeNodes: JudgeNodeStatus[]
+  /** 当前教师（演示环境为超级管理员） */
+  teacher: typeof currentTeacher
 }
 
 interface AppContextValue extends AppState {
   setRole: (role: 'player' | 'admin') => void
-  login: (options?: { role?: 'player' | 'admin'; method?: AuthMethod; name?: string; handle?: string }) => void
+  login: (options?: { role?: 'player' | 'admin'; method?: AuthMethod; name?: string; handle?: string; teacherId?: string }) => void
   logout: () => void
   registerAccount: (data: { name: string; handle: string }) => void
   setTheme: (theme: ThemeMode) => void
@@ -244,18 +294,48 @@ interface AppContextValue extends AppState {
   addLog: (log: Omit<AdminLog, 'id' | 'time'>) => void
   setRegistrationStatus: (id: string, status: AdminRegistration['status']) => void
   bulkApproveRegistrations: (ids: string[]) => number
+
+  /** ---------------- 教师端 / 管理端一期 ---------------- */
+  /** 保存赛事配置；publish=false 保存为草稿，true 发布到选手端 */
+  saveContest: (contest: Contest, options?: { publish?: boolean }) => void
+  /** 删除草稿赛事 */
+  deleteContestDraft: (contestId: string) => void
+  /** 暂停 / 恢复比赛，冻结剩余时间 */
+  setContestPaused: (contestId: string, paused: boolean, reason?: string, options?: { emergency?: boolean }) => void
+  /** 结束比赛并记录结果 */
+  endContest: (contestId: string) => void
+  /** 发布赛事公告并通知已通过报名的选手 */
+  publishAnnouncement: (contestId: string, title: string, body: string) => void
+  /** 赛事详情内的报名审核 */
+  reviewContestRegistration: (registrationId: string, status: 'approved' | 'rejected', rejectReason?: string) => void
+  bulkApproveContestRegistrations: (ids: string[]) => number
+  /** 题目：保存草稿 / 提交审核 / 审核 / 发布 / 下架 */
+  saveProblem: (problem: Problem) => void
+  submitProblemReview: (problemId: number) => void
+  reviewProblem: (problemId: number, approve: boolean, note?: string) => void
+  unpublishProblem: (problemId: number) => void
+  /** 题目学生端可见性 */
+  setProblemVisibility: (problemId: number, visible: boolean) => void
+  /** 批量导入只允许进入草稿或待审核 */
+  importProblems: (problems: Problem[]) => void
+  /** 权限管理 */
+  grantPermissions: (input: { teacherId: string; permissions: PermissionKey[]; contestIds: string[] }) => void
+  revokeGrant: (grantId: string) => void
+  /** 功能权限 + 资源范围判定 */
+  can: (permission: PermissionKey, resource?: { contestId?: string }) => boolean
+  visibleContestsFor: (teacherId?: string) => Contest[]
+  /** 判题服务节点心跳检查 */
+  checkJudgeService: () => void
 }
 
 const AppContext = createContext<AppContextValue | null>(null)
 
 export function AppProvider({ children }: { children: ReactNode }) {
-  const [authed, setAuthed] = useState(() => readStorage('nexus.auth', '0') === '1')
-  const [role, setRoleState] = useState<'player' | 'admin'>(() =>
-    readStorage('nexus.role', 'player') === 'admin' ? 'admin' : 'player',
-  )
-  const [authMethod, setAuthMethod] = useState<AuthMethod | null>(() =>
-    readStorage('nexus.auth', '0') === '1' ? 'demo' : null,
-  )
+  const location = useLocation()
+  // 登录状态只保存在内存中：刷新/重新打开页面一律回到未登录，避免自动登录
+  const [authed, setAuthed] = useState(false)
+  const [role, setRoleState] = useState<'player' | 'admin'>('player')
+  const [authMethod, setAuthMethod] = useState<AuthMethod | null>(null)
   const [theme, setThemeState] = useState<ThemeMode>(() =>
     readStorage('nexus.theme', 'dark') === 'light' ? 'light' : 'dark',
   )
@@ -264,8 +344,8 @@ export function AppProvider({ children }: { children: ReactNode }) {
     name: readStorage('nexus.name', currentUser.name),
     handle: readStorage('nexus.handle', currentUser.handle),
   }))
-  const [problems, setProblems] = useState<Problem[]>(seedProblems)
-  const [contests, setContests] = useState<Contest[]>(seedContests)
+  const [problems, setProblems] = useState<Problem[]>(() => seedProblems.map((p) => ({ ...p, createdBy: (p as { createdBy?: string }).createdBy ?? 't1' })))
+  const [contests, setContests] = useState<Contest[]>(() => seedContests.map(normalizeContest))
   const [solved, setSolved] = useState<number[]>(seedSolved)
   const [favorites, setFavorites] = useState<number[]>(seedFavorites)
   const [submissions, setSubmissions] = useState<Submission[]>(seedSubmissions)
@@ -279,18 +359,44 @@ export function AppProvider({ children }: { children: ReactNode }) {
   const [adminRegistrations, setAdminRegistrations] = useState<AdminRegistration[]>(seedAdminRegistrations)
   const [logs, setLogs] = useState<AdminLog[]>(seedAdminLogs)
   const [toasts, setToasts] = useState<Toast[]>([])
+  const [grants, setGrants] = useState<Grant[]>(() => {
+    const stored = readJson<Grant[]>(STORAGE.grants, [])
+    const valid = stored.filter((g) => Array.isArray(g.permissions) && Array.isArray(g.contestIds))
+    return valid.length ? valid : seedGrants
+  })
+  const [contestEvents, setContestEvents] = useState<ContestEvent[]>(() => readJson<ContestEvent[]>(STORAGE.contestEvents, seedContestEvents))
+  const [judgeNodes, setJudgeNodes] = useState<JudgeNodeStatus[]>(seedJudgeNodes)
   const toastId = useRef(0)
+  const [teacherId, setTeacherId] = useState('t1')
+  const teacher = seedTeachers.find((t) => t.id === teacherId) ?? currentTeacher
 
   useEffect(() => {
-    document.documentElement.dataset.theme = theme
-    document.documentElement.style.colorScheme = theme
+    // 清理历史版本残留的登录态，确保打开站点不会自动登录
+    removeSession('nexus.auth')
+    removeSession('nexus.role')
+    removeSession('nexus.teacher')
+    try { window.localStorage.removeItem('nexus.auth'); window.localStorage.removeItem('nexus.role'); window.localStorage.removeItem('nexus.teacher') } catch { /* ignore */ }
+  }, [])
+
+  useEffect(() => {
+    // 学生端与教师端固定白蓝主题；平台首页与登录页保留主题切换。
+    const forcedLight =
+      location.pathname.startsWith('/admin') ||
+      ['/dashboard', '/training', '/copilot', '/profile', '/messages', '/my-registrations', '/my-teams', '/team-square', '/contests', '/problems', '/rankings'].some(
+        (prefix) => location.pathname === prefix || location.pathname.startsWith(`${prefix}/`),
+      )
+    const effective: ThemeMode = forcedLight ? 'light' : theme
+    document.documentElement.dataset.theme = effective
+    document.documentElement.style.colorScheme = effective
     const meta = document.querySelector('meta[name="theme-color"]')
-    meta?.setAttribute('content', theme === 'dark' ? '#0B1020' : '#F6F8FC')
-  }, [theme])
+    meta?.setAttribute('content', effective === 'dark' ? '#0B1020' : '#F6F8FC')
+  }, [theme, location.pathname])
 
   useEffect(() => { writeJson(STORAGE.registrations, registrations) }, [registrations])
   useEffect(() => { writeJson(STORAGE.teams, teams) }, [teams])
   useEffect(() => { writeJson(STORAGE.notifications, notifications) }, [notifications])
+  useEffect(() => { writeJson(STORAGE.grants, grants) }, [grants])
+  useEffect(() => { writeJson(STORAGE.contestEvents, contestEvents) }, [contestEvents])
 
   const dismissToast = useCallback((id: number) => {
     setToasts((prev) => prev.filter((t) => t.id !== id))
@@ -323,6 +429,9 @@ export function AppProvider({ children }: { children: ReactNode }) {
     (options = {}) => {
       const nextRole = options.role ?? 'player'
       const method = options.method ?? 'demo'
+      if (options.teacherId) {
+        setTeacherId(options.teacherId)
+      }
       if (options.name) {
         setUser((prev) => ({ ...prev, name: options.name! }))
         writeStorage('nexus.name', options.name)
@@ -335,13 +444,18 @@ export function AppProvider({ children }: { children: ReactNode }) {
       setAuthed(true)
       setAuthMethod(method)
       setRoleState(nextRole)
-      writeStorage('nexus.auth', '1')
-      writeStorage('nexus.role', nextRole)
+      const acting = options.teacherId ? seedTeachers.find((t) => t.id === options.teacherId) : undefined
       toast(
         'success',
-        nextRole === 'admin' ? '已进入管理员演示会话' : '登录成功',
         nextRole === 'admin'
-          ? '当前拥有赛事、题目与用户管理权限。'
+          ? acting && acting.role !== 'super'
+            ? `已进入教师演示会话 · ${acting.name}`
+            : '已进入管理员演示会话'
+          : '登录成功',
+        nextRole === 'admin'
+          ? acting && acting.role !== 'super'
+            ? '当前按被授权的资源范围展示数据。'
+            : '当前拥有赛事、题目与用户管理权限。'
           : `欢迎回来，${options.name ?? '选手'}。你的赛程与训练数据已同步。`,
       )
     },
@@ -349,11 +463,13 @@ export function AppProvider({ children }: { children: ReactNode }) {
   )
 
   const logout = useCallback(() => {
+    setTeacherId('t1')
     setAuthed(false)
     setAuthMethod(null)
     setRoleState('player')
-    removeStorage('nexus.auth')
-    removeStorage('nexus.role')
+    removeSession('nexus.auth')
+    removeSession('nexus.role')
+    removeSession('nexus.teacher')
     toast('info', '已退出登录', '演示会话已结束，你可以随时使用演示账号重新进入。')
   }, [toast])
 
@@ -365,8 +481,6 @@ export function AppProvider({ children }: { children: ReactNode }) {
       setAuthed(true)
       setAuthMethod('register')
       setRoleState('player')
-      writeStorage('nexus.auth', '1')
-      writeStorage('nexus.role', 'player')
       toast('success', '注册成功', '演示账号已创建，你已自动登录到个人工作台。')
     },
     [toast],
@@ -602,7 +716,12 @@ export function AppProvider({ children }: { children: ReactNode }) {
     setRegistrations(Object.fromEntries(seedRegistrationRecords().map((record) => [record.contestId, record])))
     setTeams(seedCompetitionTeams())
     setNotifications(seedAppNotifications())
-    toast('success', '演示数据已重置', '报名、队伍与消息已恢复初始状态。')
+    setGrants(seedGrants)
+    setContestEvents(seedContestEvents)
+    setContests(seedContests.map(normalizeContest))
+    setProblems(seedProblems)
+    setJudgeNodes(seedJudgeNodes)
+    toast('success', '演示数据已重置', '报名、队伍、消息、赛事与题库已恢复初始状态。')
   }, [toast])
 
   const recordSubmission = useCallback<AppContextValue['recordSubmission']>(
@@ -705,6 +824,391 @@ export function AppProvider({ children }: { children: ReactNode }) {
     [addLog, toast, user.name],
   )
 
+  /* ================= 教师端 / 管理端一期动作 ================= */
+
+  const pushContestEvent = useCallback((contestId: string, action: string, detail?: string, actor = teacher.name) => {
+    setContestEvents((prev) => [
+      { id: `ev-${Date.now()}-${Math.floor(Math.random() * 999)}`, contestId, action, detail, actor, at: Date.now() },
+      ...prev,
+    ])
+  }, [teacher.name])
+
+  const saveContest = useCallback<AppContextValue['saveContest']>(
+    (contest, options = {}) => {
+      const publish = options.publish ?? true
+      const next: Contest = normalizeContest({ ...contest, published: publish })
+      const exists = contests.some((c) => c.id === next.id)
+      setContests((prev) => (exists ? prev.map((c) => (c.id === next.id ? next : c)) : [next, ...prev]))
+      addLog({
+        actor: teacher.name,
+        action: exists ? (publish ? '更新并发布赛事' : '保存赛事草稿') : publish ? '创建并发布赛事' : '创建赛事草稿',
+        target: next.title,
+        level: 'info',
+      })
+      pushContestEvent(next.id, exists ? (publish ? '更新赛事配置' : '保存草稿') : publish ? '发布赛事' : '创建草稿')
+      toast(
+        'success',
+        publish ? (exists ? '赛事已更新' : '赛事已发布') : '已保存为草稿',
+        publish ? `「${next.title}」已对选手端可见。` : `「${next.title}」仅自己可见，补全信息后可发布。`,
+      )
+    },
+    [addLog, contests, pushContestEvent, teacher.name, toast],
+  )
+
+  const deleteContestDraft = useCallback(
+    (contestId: string) => {
+      const target = contests.find((c) => c.id === contestId)
+      if (!target) return
+      setContests((prev) => prev.filter((c) => c.id !== contestId))
+      addLog({ actor: teacher.name, action: '删除赛事草稿', target: target.title, level: 'warning' })
+      toast('info', '草稿已删除', `「${target.title}」已移除。`)
+    },
+    [addLog, contests, teacher.name, toast],
+  )
+
+  const setContestPaused = useCallback<AppContextValue['setContestPaused']>(
+    (contestId, paused, reason, options = {}) => {
+      setContests((prev) =>
+        prev.map((c) => {
+          if (c.id !== contestId) return c
+          const now = Date.now()
+          if (paused) {
+            return {
+              ...c,
+              paused: true,
+              pausedAt: now,
+              pausedRemainingMs: Math.max(0, c.endAt - now),
+              pauseReason: reason,
+              emergencyPaused: Boolean(options.emergency),
+            }
+          }
+          // 恢复：把暂停期间冻结的时间顺延到结束时间
+          const remaining = c.pausedRemainingMs ?? Math.max(0, c.endAt - now)
+          return {
+            ...c,
+            paused: false,
+            pausedAt: undefined,
+            pausedRemainingMs: undefined,
+            pauseReason: undefined,
+            emergencyPaused: false,
+            startAt: c.startAt + (now - (c.pausedAt ?? now)),
+            endAt: now + remaining,
+          }
+        }),
+      )
+      const contest = contests.find((c) => c.id === contestId)
+      if (!contest) return
+      const action = paused ? (options.emergency ? '紧急暂停' : '暂停比赛') : '恢复比赛'
+      addLog({ actor: teacher.name, action, target: contest.title, detail: reason, level: paused ? 'warning' : 'info' })
+      pushContestEvent(contestId, action, reason)
+      const approved = adminRegistrations.filter((r) => r.contestId === contestId && r.status === '已通过')
+      approved.slice(0, 1).forEach(() => {
+        pushNotification({
+          kind: 'contest',
+          title: paused ? '比赛已暂停' : '比赛已恢复',
+          body: paused
+            ? `${contest.title} 已暂停：${reason || '系统维护'}。暂停期间倒计时冻结，已提交的判题会继续完成。`
+            : `${contest.title} 已恢复，剩余比赛时间继续倒计时。`,
+          href: `/contests/${contestId}`,
+          contestId,
+        })
+      })
+      toast(paused ? 'warning' : 'success', paused ? '比赛已暂停' : '比赛已恢复', paused ? '已停止接受新提交并冻结剩余时间。' : '提交入口已重新开放。')
+    },
+    [addLog, adminRegistrations, contests, pushContestEvent, pushNotification, teacher.name, toast],
+  )
+
+  const endContest = useCallback(
+    (contestId: string) => {
+      const contest = contests.find((c) => c.id === contestId)
+      if (!contest) return
+      setContests((prev) =>
+        prev.map((c) => (c.id === contestId ? { ...c, paused: false, pausedRemainingMs: undefined, pausedAt: undefined, endAt: Date.now() - 1000 } : c)),
+      )
+      addLog({ actor: teacher.name, action: '结束赛事', target: contest.title, level: 'warning' })
+      pushContestEvent(contestId, '结束比赛', '停止接收提交并生成最终排行榜')
+      toast('success', '赛事已结束', '已停止接收提交，最终排行榜已生成。')
+    },
+    [addLog, contests, pushContestEvent, teacher.name, toast],
+  )
+
+  const publishAnnouncement = useCallback(
+    (contestId: string, title: string, body: string) => {
+      const contest = contests.find((c) => c.id === contestId)
+      if (!contest) return
+      setContests((prev) =>
+        prev.map((c) =>
+          c.id === contestId ? { ...c, announcements: [{ time: '刚刚', title, body }, ...c.announcements] } : c,
+        ),
+      )
+      addLog({ actor: teacher.name, action: '发布赛事公告', target: contest.title, detail: title, level: 'info' })
+      pushContestEvent(contestId, '发布公告', title)
+      pushNotification({
+        kind: 'contest',
+        title: `赛事公告 · ${title}`,
+        body: `${contest.title}：${body}`,
+        href: `/contests/${contestId}`,
+        contestId,
+      })
+      toast('success', '公告已发布', '已报名的选手会在赛事详情与消息中心看到公告。')
+    },
+    [addLog, contests, pushContestEvent, pushNotification, teacher.name, toast],
+  )
+
+  const reviewContestRegistration = useCallback<AppContextValue['reviewContestRegistration']>(
+    (registrationId, status, rejectReason) => {
+      const row = adminRegistrations.find((r) => r.id === registrationId)
+      if (!row) return
+      if (row.status !== '待审核') {
+        toast('warning', '该记录已处理', '已通过或已拒绝的报名不能重复审批。')
+        return
+      }
+      setAdminRegistrations((prev) =>
+        prev.map((r) =>
+          r.id === registrationId
+            ? {
+                ...r,
+                status: status === 'approved' ? '已通过' : '已拒绝',
+                rejectReason: status === 'rejected' ? rejectReason : undefined,
+                reviewedAt: Date.now(),
+                reviewedBy: teacher.name,
+              }
+            : r,
+        ),
+      )
+      setRegistrations((prev) => {
+        const entry = Object.entries(prev).find(([, record]) => record.id === registrationId)
+        if (!entry) return prev
+        const [contestId, record] = entry
+        return {
+          ...prev,
+          [contestId]: {
+            ...record,
+            status: status === 'approved' ? 'approved' : 'rejected',
+            rejectReason: status === 'rejected' ? rejectReason : undefined,
+            updatedAt: Date.now(),
+          },
+        }
+      })
+      pushNotification({
+        kind: 'registration',
+        title: status === 'approved' ? '报名已通过' : '报名被驳回',
+        body:
+          status === 'approved'
+            ? `${row.contestTitle} 的报名已通过，你已获得参赛资格。`
+            : `${row.contestTitle} 的报名被驳回：${rejectReason ?? ''}`,
+        href: '/my-registrations',
+        contestId: row.contestId,
+      })
+      addLog({
+        actor: teacher.name,
+        action: status === 'approved' ? '通过报名' : '拒绝报名',
+        target: `${row.name} · ${row.contestTitle}`,
+        detail: status === 'rejected' ? rejectReason : undefined,
+        level: status === 'rejected' ? 'warning' : 'info',
+      })
+      pushContestEvent(row.contestId, status === 'approved' ? '报名通过' : '报名拒绝', `${row.name}${status === 'rejected' ? ` · ${rejectReason ?? ''}` : ''}`)
+      toast(status === 'approved' ? 'success' : 'warning', status === 'approved' ? '报名已通过' : '报名已拒绝', `${row.name} · ${row.contestTitle}`)
+    },
+    [addLog, adminRegistrations, pushContestEvent, pushNotification, teacher.name, toast],
+  )
+
+  const bulkApproveContestRegistrations = useCallback(
+    (ids: string[]) => {
+      const pending = adminRegistrations.filter((r) => ids.includes(r.id) && r.status === '待审核')
+      if (!pending.length) return 0
+      setAdminRegistrations((prev) =>
+        prev.map((r) =>
+          ids.includes(r.id) && r.status === '待审核'
+            ? { ...r, status: '已通过', reviewedAt: Date.now(), reviewedBy: teacher.name }
+            : r,
+        ),
+      )
+      setRegistrations((prev) => {
+        const idSet = new Set(pending.map((row) => row.id))
+        return Object.fromEntries(
+          Object.entries(prev).map(([contestId, record]) => [
+            contestId,
+            idSet.has(record.id) ? { ...record, status: 'approved' as const, updatedAt: Date.now() } : record,
+          ]),
+        )
+      })
+      pending.forEach((row) =>
+        pushNotification({
+          kind: 'registration',
+          title: '报名已通过',
+          body: `${row.contestTitle} 的报名已通过。`,
+          href: '/my-registrations',
+          contestId: row.contestId,
+        }),
+      )
+      addLog({ actor: teacher.name, action: '批量通过报名', target: `${pending.length} 条记录`, level: 'info' })
+      return pending.length
+    },
+    [addLog, adminRegistrations, pushNotification, teacher.name],
+  )
+
+  const saveProblem = useCallback(
+    (problem: Problem) => {
+      const next: Problem = { ...problem, createdBy: problem.createdBy ?? teacher.id }
+      setProblems((prev) => {
+        const exists = prev.some((p) => p.id === next.id)
+        return exists ? prev.map((p) => (p.id === next.id ? next : p)) : [next, ...prev]
+      })
+      problem = next
+      addLog({ actor: teacher.name, action: '保存题目', target: `#${problem.id} ${problem.title}`, level: 'info' })
+      toast('success', '题目已保存', `#${problem.id} ${problem.title}`)
+    },
+    [addLog, teacher.name, toast],
+  )
+
+  const submitProblemReview = useCallback(
+    (problemId: number) => {
+      let title = ''
+      setProblems((prev) =>
+        prev.map((p) => {
+          if (p.id !== problemId) return p
+          title = p.title
+          return { ...p, status: 'review', updatedAt: Date.now(), reviewNote: undefined }
+        }),
+      )
+      addLog({ actor: teacher.name, action: '提交题目审核', target: `#${problemId} ${title}`, level: 'info' })
+      toast('success', '已提交审核', '其他有审核权限的管理员会在待办中看到这道题。')
+    },
+    [addLog, teacher.name, toast],
+  )
+
+  const reviewProblem = useCallback<AppContextValue['reviewProblem']>(
+    (problemId, approve, note) => {
+      let title = ''
+      setProblems((prev) =>
+        prev.map((p) => {
+          if (p.id !== problemId) return p
+          title = p.title
+          return approve
+            ? { ...p, status: 'published', updatedAt: Date.now(), reviewedBy: teacher.name, reviewNote: undefined, version: (p.version ?? 1) + 1 }
+            : { ...p, status: 'draft', updatedAt: Date.now(), reviewedBy: teacher.name, reviewNote: note }
+        }),
+      )
+      addLog({
+        actor: teacher.name,
+        action: approve ? '审核通过题目并发布' : '退回题目',
+        target: `#${problemId} ${title}`,
+        detail: approve ? undefined : note,
+        level: approve ? 'info' : 'warning',
+      })
+      toast(approve ? 'success' : 'warning', approve ? '题目已发布' : '题目已退回', approve ? '已进入正式题库，可用于赛事。' : note || '请题目创建人修改后重新提交。')
+    },
+    [addLog, teacher.name, toast],
+  )
+
+  const unpublishProblem = useCallback(
+    (problemId: number) => {
+      let title = ''
+      setProblems((prev) =>
+        prev.map((p) => {
+          if (p.id !== problemId) return p
+          title = p.title
+          return { ...p, status: 'archived', updatedAt: Date.now() }
+        }),
+      )
+      addLog({ actor: teacher.name, action: '下架题目', target: `#${problemId} ${title}`, level: 'warning' })
+      toast('warning', '题目已下架', '已发布赛事中引用的版本不受影响。')
+    },
+    [addLog, teacher.name, toast],
+  )
+
+  const setProblemVisibility = useCallback(
+    (problemId: number, visible: boolean) => {
+      setProblems((prev) => prev.map((p) => (p.id === problemId ? { ...p, visibleToStudents: visible, updatedAt: Date.now() } : p)))
+      addLog({ actor: teacher.name, action: visible ? '题目设为学生可见' : '题目设为学生不可见', target: `#${problemId}`, level: 'info' })
+      toast(visible ? 'success' : 'info', visible ? '学生端已可见' : '学生端已隐藏', '可在题目列表中随时修改。')
+    },
+    [addLog, teacher.name, toast],
+  )
+
+  const importProblems = useCallback<AppContextValue['importProblems']>(
+    (list) => {
+      const withStatus = list.map((p) => ({ ...p, status: 'review' as const, updatedAt: Date.now(), visibleToStudents: false }))
+      setProblems((prev) => [...withStatus, ...prev])
+      addLog({ actor: teacher.name, action: '批量导入题目', target: `${withStatus.length} 道题目`, detail: '进入待审核状态', level: 'info' })
+      toast('success', '导入完成', `${withStatus.length} 道题目已进入待审核状态，审核通过后才能发布。`)
+    },
+    [addLog, teacher.name, toast],
+  )
+
+  const grantPermissions = useCallback<AppContextValue['grantPermissions']>(
+    (input) => {
+      const grant: Grant = {
+        id: `grant-${Date.now()}`,
+        teacherId: input.teacherId,
+        permissions: input.permissions,
+        contestIds: input.contestIds,
+        grantedBy: teacher.name,
+        grantedAt: Date.now(),
+      }
+      // 新授权覆盖该教师此前的有效授权，保证「当前授权」与生效权限一致
+      setGrants((prev) => [grant, ...prev.map((g) => (g.teacherId === input.teacherId && !g.revokedAt ? { ...g, revokedAt: Date.now() } : g))])
+      const target = seedTeachers.find((t) => t.id === input.teacherId)
+      addLog({ actor: teacher.name, action: '授予权限', target: target?.name ?? input.teacherId, detail: `${input.permissions.length} 项功能权限`, level: 'info' })
+      toast('success', '授权已生效', `${target?.name ?? '教师'} 已获得所选功能权限。`)
+    },
+    [addLog, teacher.name, toast],
+  )
+
+  const revokeGrant = useCallback(
+    (grantId: string) => {
+      const grant = grants.find((g) => g.id === grantId)
+      setGrants((prev) => prev.map((g) => (g.id === grantId ? { ...g, revokedAt: Date.now() } : g)))
+      const target = grant ? seedTeachers.find((t) => t.id === grant.teacherId) : undefined
+      addLog({ actor: teacher.name, action: '撤销授权', target: target?.name ?? grantId, level: 'warning' })
+      toast('warning', '授权已撤销', '后端会立即禁止对应操作。')
+    },
+    [addLog, grants, teacher.name, toast],
+  )
+
+  const activeGrantsFor = useCallback(
+    (teacherId: string) => grants.filter((g) => g.teacherId === teacherId && !g.revokedAt),
+    [grants],
+  )
+
+  const can = useCallback<AppContextValue['can']>(
+    (permission, resource = {}) => {
+      if (teacher.role === 'super') return true
+      const mine = activeGrantsFor(teacher.id)
+      return mine.some((g) => {
+        if (!g.permissions.includes(permission)) return false
+        // 未指定资源时，只看功能权限本身是否被授予
+        if (resource.contestId) return g.contestIds.includes(resource.contestId)
+        return true
+      })
+    },
+    [activeGrantsFor, teacher.id, teacher.role],
+  )
+
+  const visibleContestsFor = useCallback<AppContextValue['visibleContestsFor']>(
+    (teacherId = teacher.id) => {
+      if (teacher.role === 'super') return contests
+      const mine = activeGrantsFor(teacherId)
+      return contests.filter((c) => c.createdBy === teacherId || mine.some((g) => g.contestIds.includes(c.id)))
+    },
+    [activeGrantsFor, contests, teacher.id, teacher.role],
+  )
+
+  const checkJudgeService = useCallback(() => {
+    setJudgeNodes((prev) => {
+      const next = prev.map((node) =>
+        node.online && Date.now() - node.lastHeartbeatAt > 60_000
+          ? { ...node, online: false, note: '心跳超时' }
+          : node,
+      )
+      const offline = next.filter((n) => !n.online)
+      if (offline.length) toast('warning', '判题服务异常', `${offline.map((n) => n.id).join('、')} 心跳中断，请检查受影响赛事。`)
+      else toast('success', '判题服务正常', `${next.length} 个节点心跳正常。`)
+      return next
+    })
+  }, [toast])
+
   const value = useMemo<AppContextValue>(
     () => ({
       user,
@@ -723,6 +1227,10 @@ export function AppProvider({ children }: { children: ReactNode }) {
       adminRegistrations,
       logs,
       toasts,
+      grants,
+      contestEvents,
+      judgeNodes,
+      teacher,
       setRole,
       login,
       logout,
@@ -757,6 +1265,24 @@ export function AppProvider({ children }: { children: ReactNode }) {
       addLog,
       setRegistrationStatus,
       bulkApproveRegistrations,
+      saveContest,
+      deleteContestDraft,
+      setContestPaused,
+      endContest,
+      publishAnnouncement,
+      reviewContestRegistration,
+      bulkApproveContestRegistrations,
+      saveProblem,
+      submitProblemReview,
+      reviewProblem,
+      unpublishProblem,
+      setProblemVisibility,
+      importProblems,
+      grantPermissions,
+      revokeGrant,
+      can,
+      visibleContestsFor,
+      checkJudgeService,
     }),
     [
       user,
@@ -775,6 +1301,10 @@ export function AppProvider({ children }: { children: ReactNode }) {
       adminRegistrations,
       logs,
       toasts,
+      grants,
+      contestEvents,
+      judgeNodes,
+      teacher,
       setRole,
       login,
       logout,
@@ -809,6 +1339,24 @@ export function AppProvider({ children }: { children: ReactNode }) {
       addLog,
       setRegistrationStatus,
       bulkApproveRegistrations,
+      saveContest,
+      deleteContestDraft,
+      setContestPaused,
+      endContest,
+      publishAnnouncement,
+      reviewContestRegistration,
+      bulkApproveContestRegistrations,
+      saveProblem,
+      submitProblemReview,
+      reviewProblem,
+      unpublishProblem,
+      setProblemVisibility,
+      importProblems,
+      grantPermissions,
+      revokeGrant,
+      can,
+      visibleContestsFor,
+      checkJudgeService,
     ],
   )
 

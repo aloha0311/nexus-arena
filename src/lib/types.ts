@@ -52,9 +52,22 @@ export interface Problem {
   hints: string[]
   editorial?: string
   daily?: boolean
-  status?: 'published' | 'review' | 'draft'
+  /** 草稿 → 待审核 → 已发布 → 已下架 */
+  status?: ProblemStatus
   updatedAt?: number
+  /** 审核退回原因 */
+  reviewNote?: string
+  /** 最近一次审核人 */
+  reviewedBy?: string
+  /** 学生端是否可见 */
+  visibleToStudents?: boolean
+  /** 题目创建人（教师 id） */
+  createdBy?: string
+  /** 编辑版本号，赛事引用后保持稳定 */
+  version?: number
 }
+
+export type ProblemStatus = 'draft' | 'review' | 'published' | 'archived'
 
 export interface ScheduleItem {
   label: string
@@ -85,7 +98,20 @@ export interface Contest {
   difficulty: Difficulty
   startAt: number
   endAt: number
+  /** 报名开始时间；缺省视为立即开放 */
+  registerFrom?: number
   registerBy: number
+  /** 一期 OJ 赛制：ICPC 或 IOI */
+  format?: 'icpc' | 'ioi'
+  /** 是否允许个人报名 / 队伍报名 */
+  allowIndividual?: boolean
+  allowTeam?: boolean
+  /** 计分配置（ICPC 罚时 / IOI 每题总分） */
+  scoring?: { penaltyMinutes: number; problemPoints: number }
+  /** false 表示草稿，选手端不可见 */
+  published?: boolean
+  /** 草稿赛事的创建人 */
+  createdBy?: string
   participantCount: number
   capacity?: number
   /** 兼容旧字段，等同 teamMax */
@@ -103,6 +129,14 @@ export interface Contest {
   featured?: boolean
   ctfPreview?: boolean
   paused?: boolean
+  /** 暂停时记录的剩余比赛毫秒数，恢复时用于冻结/顺延 */
+  pausedRemainingMs?: number
+  /** 暂停开始时间 */
+  pausedAt?: number
+  /** 暂停原因，展示在选手端与操作记录中 */
+  pauseReason?: string
+  /** 由判题故障触发的紧急暂停 */
+  emergencyPaused?: boolean
   /** 允许开赛后报名 */
   lateRegistration?: boolean
   /** 赛前报名的 Rating 系数，例如 1.15 */
@@ -355,3 +389,76 @@ export interface TeamChangeDTO {
   playerId: string
   at: number
 }
+
+/** ---------------- 教师端 / 管理端一期模型 ---------------- */
+
+/** 教师账号类型：超级管理员拥有全平台权限，普通教师按授权范围操作。 */
+export type TeacherRole = 'super' | 'teacher'
+
+export interface Teacher {
+  id: string
+  name: string
+  handle: string
+  school: string
+  role: TeacherRole
+  hue: number
+}
+
+/** 功能权限键，与需求清单 3.4.2 / 3.4.3 一一对应。 */
+export type ContestPermissionKey =
+  /** 赛事创建与编辑（原创建 + 编辑合并） */
+  | 'contest.create'
+  | 'contest.problems'
+  | 'contest.review'
+  /** 比赛控制（含紧急暂停） */
+  | 'contest.control'
+  | 'contest.announce'
+  | 'contest.results'
+
+export type ProblemPermissionKey =
+  /** 题目创建与编辑（含批量导入） */
+  | 'problem.edit'
+  | 'problem.review'
+
+/** 平台治理权限：仅超级管理员默认可分配，拥有后可见权限管理模块。 */
+export type SystemPermissionKey = 'access.manage'
+
+export type PermissionKey = ContestPermissionKey | ProblemPermissionKey | SystemPermissionKey
+
+/** 权限对资源范围的需求：无需范围 / 需要指定赛事 / 需要指定题库。 */
+export type PermissionScope = 'none' | 'contest'
+
+/**
+ * 授权模型：功能权限 + 按需附加的资源范围。
+ * 创建赛事、题目创建/审核/导入这类权限不需要范围；
+ * 赛事管理类权限需要指定赛事，题库管理需要指定题库。
+ */
+export interface Grant {
+  id: string
+  teacherId: string
+  permissions: PermissionKey[]
+  /** 仅供需要赛事范围的权限使用 */
+  contestIds: string[]
+  grantedBy: string
+  grantedAt: number
+  revokedAt?: number
+}
+
+/** 赛事操作记录（暂停 / 恢复 / 结束 / 公告 / 授权等）。 */
+export interface ContestEvent {
+  id: string
+  contestId: string
+  action: string
+  detail?: string
+  actor: string
+  at: number
+}
+
+/** 判题服务节点心跳，仅用于基础状态与紧急暂停。 */
+export interface JudgeNodeStatus {
+  id: string
+  online: boolean
+  lastHeartbeatAt: number
+  note?: string
+}
+

@@ -135,7 +135,7 @@ const legalCopy: Record<Exclude<LegalKind, null>, { title: string; body: string[
 }
 
 export function MarketingHome() {
-  const { contests, authed, user, role } = useApp()
+  const { contests, authed, user } = useApp()
   const navigate = useNavigate()
   const reduce = useReducedMotion()
   const [menuOpen, setMenuOpen] = useState(false)
@@ -996,7 +996,7 @@ export function MarketingHome() {
                 <div className="mt-3 space-y-2">
                   <button onClick={() => go('/rankings')} className="block text-[11px] text-muted transition hover:text-ink">高校排行榜</button>
                   <button onClick={() => navigate('/admin/contests')} className="block text-[11px] text-muted transition hover:text-ink">赛事组织</button>
-                  <button onClick={() => navigate(role === 'admin' ? '/admin/ai-author' : '/copilot')} className="block text-[11px] text-muted transition hover:text-ink">AI 出题助手</button>
+                  <button onClick={() => navigate('/copilot')} className="block text-[11px] text-muted transition hover:text-ink">AI 助手</button>
                   <button onClick={() => openLegal('about')} className="block text-[11px] text-muted transition hover:text-ink">关于 竞赛</button>
                 </div>
               </div>

@@ -33,7 +33,12 @@ const PAGE_SIZE = 12
 export function Problems() {
   const { problems: allProblems, isSolved, solved, favorites, toggleFavorite, isFavorite } = useApp()
   const problems = useMemo(
-    () => allProblems.filter((p) => (p.status ?? 'published') === 'published'),
+    () =>
+      allProblems.filter(
+        (p) =>
+          (p.status ?? 'published') === 'published' &&
+          (p.visibleToStudents ?? true),
+      ),
     [allProblems],
   )
   const navigate = useNavigate()

@@ -96,7 +96,7 @@ await check('unauthenticated app redirects to login', async () => {
   await sleep(700)
   if (!page.url().includes('/login?redirect=')) throw new Error(`expected login redirect, got ${page.url()}`)
   const text = await page.evaluate(() => document.body.innerText)
-  if (!text.includes('进入 NEXUS') || !text.includes('Mock Auth')) throw new Error('login page content missing')
+  if (!text.includes('进入 竞赛') || !text.includes('Mock Auth')) throw new Error('login page content missing')
   await shot('v2-qa-login')
 })
 
@@ -123,7 +123,8 @@ await check('admin workspace opens for admin role', async () => {
   await page.goto(BASE + '/admin', { waitUntil: 'networkidle0' })
   await sleep(900)
   const text = await page.evaluate(() => document.body.innerText)
-  if (!text.includes('数据总览') || !text.includes('PLATFORM PULSE')) throw new Error('admin overview missing')
+  if (!text.includes('工作台') || !text.includes('我的待办')) throw new Error('admin workbench missing')
+  if (!text.includes('我的赛事') || !text.includes('我的题库')) throw new Error('admin my-contests/banks missing')
   await shot('v2-qa-admin')
 })
 
@@ -203,60 +204,51 @@ await check('admin creates a contest and sees it in contest hall', async () => {
   await sleep(700)
   if (!(await clickText('创建赛事'))) throw new Error('create contest missing')
   await sleep(600)
-  await page.type('input[placeholder="例如：NEXUS 秋季公开赛 · Round 1"]', 'QA 自动化测试赛', { delay: 30 })
+  await page.type('input[placeholder="例如：计算机学院程序设计竞赛 · 初赛"]', 'QA 自动化测试赛', { delay: 30 })
   await sleep(200)
-  await page.evaluate(() => document.querySelector('[role="dialog"] input[type=checkbox]')?.click())
+  if (!(await clickText('下一步'))) throw new Error('wizard next missing')
+  await sleep(500)
+  if (!(await clickText('下一步'))) throw new Error('wizard next missing (step 2)')
+  await sleep(500)
+  // 第 3 步：勾选一道比赛题目
+  const picked = await page.evaluate(() => {
+    const dialog = document.querySelector('[role="dialog"]')
+    if (!dialog) return false
+    const row = Array.from(dialog.querySelectorAll('div')).find(
+      (d) => d.textContent?.includes('#1001') && d.querySelector('input[type=checkbox]'),
+    )
+    const box = row?.querySelector('input[type=checkbox]')
+    if (box) { box.click(); return true }
+    return false
+  })
+  if (!picked) throw new Error('problem checkbox missing')
   await sleep(300)
+  if (!(await clickText('下一步'))) throw new Error('wizard next missing (step 3)')
+  await sleep(400)
   if (!(await clickText('发布赛事', { exact: true }))) throw new Error('publish missing')
   await sleep(1000)
-  if (!(await page.evaluate(() => document.body.innerText)).includes('赛事已创建')) throw new Error('create toast missing')
-  if (!(await clickText('选手端', { exact: true }))) throw new Error('back to player missing')
-  await sleep(800)
-  if (!(await clickText('竞赛中心', { selector: 'a' }))) throw new Error('contest nav missing')
+  if (!(await page.evaluate(() => document.body.innerText)).includes('赛事已发布')) throw new Error('create toast missing')
+  await page.goto(BASE + '/contests', { waitUntil: 'networkidle0' })
   await sleep(900)
   if (!(await page.evaluate(() => document.body.innerText)).includes('自动化测试赛')) throw new Error('new contest not in hall')
   await shot('v2-qa-contest-created')
 })
 
-await check('admin edits a contest', async () => {
-  await page.goto(BASE + '/admin/contests', { waitUntil: 'networkidle0' })
-  await sleep(700)
-  const edit = await page.$('button[title="编辑赛事"]')
-  if (!edit) throw new Error('edit button missing')
-  await edit.click()
-  await sleep(700)
-  if (!(await page.evaluate(() => document.body.innerText)).includes('编辑赛事')) throw new Error('edit modal missing')
-  if (!(await clickText('保存修改', { exact: true }))) throw new Error('save edit missing')
-  await sleep(800)
-  if (!(await page.evaluate(() => document.body.innerText)).includes('赛事已更新')) throw new Error('edit toast missing')
-})
-
-await check('judge monitor is live', async () => {
+await check('judge service page shows heartbeat and emergency pause', async () => {
   await page.goto(BASE + '/admin/judge', { waitUntil: 'networkidle0' })
-  await sleep(2600)
+  await sleep(900)
   const text = await page.evaluate(() => document.body.innerText)
-  if (!text.includes('判题任务监控') || !text.includes('nexus-judge-01')) throw new Error('judge monitor missing')
+  if (!text.includes('判题服务') || !text.includes('nexus-judge-01')) throw new Error('judge service page missing')
+  if (!text.includes('紧急暂停')) throw new Error('emergency pause entry missing')
   await shot('v2-qa-judge')
 })
 
-await check('AI author generates and saves a draft', async () => {
-  await page.goto(BASE + '/admin/ai-author', { waitUntil: 'networkidle0' })
+await check('permission management grants and revokes', async () => {
+  await page.goto(BASE + '/admin/access', { waitUntil: 'networkidle0' })
   await sleep(700)
-  if (!(await clickText('生成题目草稿'))) throw new Error('generate missing')
-  await sleep(6000)
   const text = await page.evaluate(() => document.body.innerText)
-  if (!text.includes('出题草稿') || !text.includes('最小瓶颈路径')) throw new Error('generated draft missing')
-  if (!(await clickText('保存为题目草稿', { exact: true }))) throw new Error('save draft missing')
-  await sleep(1000)
-  if (!page.url().includes('/admin/problems')) throw new Error('did not navigate to problem admin')
-})
-
-await check('settings save feedback', async () => {
-  await page.goto(BASE + '/admin/settings', { waitUntil: 'networkidle0' })
-  await sleep(600)
-  if (!(await clickText('保存设置', { exact: true }))) throw new Error('save settings missing')
-  await sleep(700)
-  if (!(await page.evaluate(() => document.body.innerText)).includes('设置已保存')) throw new Error('settings toast missing')
+  if (!text.includes('教师授权') || !text.includes('确认授权')) throw new Error('permission page missing')
+  await shot('v2-qa-access')
 })
 
 // ---------------------------------------------------------------- palette + permissions
@@ -282,9 +274,9 @@ await check('player role is blocked from admin workspace', async () => {
   await page.goto(BASE + '/admin', { waitUntil: 'networkidle0' })
   await sleep(800)
   const text = await page.evaluate(() => document.body.innerText)
-  if (!text.includes('需要管理员权限')) throw new Error('admin permission gate missing')
+  if (!text.includes('需要教师端权限')) throw new Error('admin permission gate missing')
   await shot('v2-qa-admin-gate')
-  if (!(await clickText('切换管理员演示'))) throw new Error('admin switch missing')
+  if (!(await clickText('切换教师演示账号'))) throw new Error('admin switch missing')
   await sleep(1000)
   if (!page.url().includes('/admin')) throw new Error('did not return to admin')
 })
@@ -312,9 +304,8 @@ await check('all routes render without crashes', async () => {
   const routes = [
     '/', '/login', '/dashboard', '/contests', '/contests/nexus-open-r2', '/contests/nexus-open-r2/arena',
     '/problems', '/problems/1003', '/training', '/copilot', '/rankings', '/profile',
-    '/admin', '/admin/contests', '/admin/problems', '/admin/bank', '/admin/registrations',
-    '/admin/judge', '/admin/users', '/admin/orgs', '/admin/ai-author', '/admin/logs',
-    '/admin/settings', '/not-a-real-route',
+    '/admin', '/admin/contests', '/admin/contests/ctf', '/admin/problems', '/admin/banks', '/admin/access',
+    '/admin/judge', '/admin/registrations', '/not-a-real-route',
   ]
   const failures = []
   for (const route of routes) {
@@ -337,7 +328,7 @@ await check('logout, route guard, and light login theme', async () => {
   await setTheme('light')
   await shot('v2-qa-login-light')
   const text = await page.evaluate(() => document.body.innerText)
-  if (!text.includes('进入 NEXUS')) throw new Error('light login content missing')
+  if (!text.includes('进入 竞赛')) throw new Error('light login content missing')
   await setTheme('dark')
 })
 

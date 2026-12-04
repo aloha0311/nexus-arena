@@ -7,8 +7,7 @@ import { CommandPalette } from './CommandPalette'
 import { ToastHost } from '../ui/Toast'
 
 export function AppShell() {
-  // Student shell intentionally uses the campus white-blue theme.
-  if (typeof document !== 'undefined') document.documentElement.dataset.theme = 'light'
+  // 学生端固定白蓝主题：由 store 统一根据路由补丁 <html data-theme>。
   const [navOpen, setNavOpen] = useState(false)
   const [commandOpen, setCommandOpen] = useState(false)
   const location = useLocation()

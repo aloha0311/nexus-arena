@@ -3,7 +3,6 @@ import { Link, Navigate, useLocation, useNavigate } from 'react-router-dom'
 import { ArrowLeft, ShieldCheck, ShieldX } from 'lucide-react'
 import { useApp } from '../../lib/store'
 import { Logo } from '../layout/Logo'
-import { ThemeToggle } from '../brand/ThemeToggle'
 
 export function RequireAuth({
   children,
@@ -35,23 +34,22 @@ export function RequireAdmin({ children }: { children: ReactNode }) {
 
   if (role !== 'admin') {
     return (
-      <div className="app-bg flex min-h-screen items-center justify-center p-5">
+      <div className="student-theme app-bg flex min-h-screen items-center justify-center p-5">
         <div className="w-full max-w-lg">
           <div className="mb-6 flex items-center justify-between">
             <Link to="/" className="flex items-center gap-2.5">
               <Logo size={30} />
-              <span className="font-display text-[14px] font-semibold tracking-[0.2em]">NEXUS</span>
+              <span className="font-display text-[14px] font-semibold tracking-[0.2em]">竞赛</span>
             </Link>
-            <ThemeToggle compact />
           </div>
           <div className="panel overflow-hidden">
             <div className="border-b border-line px-6 py-5">
               <div className="flex h-10 w-10 items-center justify-center rounded-xl border border-rose/25 bg-rose/10 text-rose">
                 <ShieldX className="h-5 w-5" />
               </div>
-              <h1 className="mt-4 text-[22px] font-semibold tracking-[-0.02em]">需要管理员权限</h1>
+              <h1 className="mt-4 text-[22px] font-semibold tracking-[-0.02em]">需要教师端权限</h1>
               <p className="mt-2 text-[12px] leading-6 text-muted">
-                当前登录身份为选手 <span className="text-ink">{user.name}</span>，无法访问运营控制台。这是权限边界的演示：管理端与选手端共享同一套身份系统，但拥有不同的工作空间。
+                当前登录身份为选手 <span className="text-ink">{user.name}</span>，无法访问管理工作台。学生账号与教师账号相互独立，管理端只对已授权的教师开放。
               </p>
             </div>
             <div className="grid gap-2 px-6 py-5 sm:grid-cols-2">
@@ -62,7 +60,7 @@ export function RequireAdmin({ children }: { children: ReactNode }) {
                 }}
                 className="flex items-center justify-center gap-2 rounded-xl bg-brand-gradient px-4 py-2.5 text-[12px] font-medium text-white transition hover:brightness-110"
               >
-                <ShieldCheck className="h-4 w-4" /> 切换管理员演示
+                <ShieldCheck className="h-4 w-4" /> 切换教师演示账号
               </button>
               <button
                 onClick={() => navigate('/dashboard')}
@@ -71,8 +69,8 @@ export function RequireAdmin({ children }: { children: ReactNode }) {
                 <ArrowLeft className="h-4 w-4" /> 返回选手工作台
               </button>
             </div>
-            <div className="border-t border-line bg-ghost px-6 py-3 font-mono text-[8.5px] uppercase tracking-[0.16em] text-faint">
-              RBAC · PLAYER ≠ ADMIN WORKSPACE
+            <div className="border-t border-line bg-ghost px-6 py-3 text-[10px] text-faint">
+              教师账号与选手账号相互独立 · 权限由超级管理员分配
             </div>
           </div>
         </div>
