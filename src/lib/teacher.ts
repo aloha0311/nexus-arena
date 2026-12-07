@@ -86,6 +86,9 @@ export const permissionScope: Record<PermissionKey, 'none' | 'contest'> = {
   'access.manage': 'none',
 }
 
+/** 只能由超级管理员授予/撤销的权限（防止普通教师自我提权）。 */
+export const SUPER_ONLY_PERMISSIONS: PermissionKey[] = ['access.manage', 'contest.create']
+
 export const permissionLabel: Record<PermissionKey, string> = Object.fromEntries(
   permissionGroups.flatMap((g) => g.items.map((i) => [i.key, i.label])),
 ) as Record<PermissionKey, string>
@@ -122,10 +125,16 @@ export const adminContestStatusLabel: Record<AdminContestStatus, string> = {
 
 export function adminContestStatusOf(contest: Contest, now = Date.now()): AdminContestStatus {
   if (contest.published === false) return 'draft'
+  // 草稿之外的赛事若尚未到报名开始时间，仍按待开始展示
   if (contest.paused && now < contest.endAt) return 'paused'
   if (now < contest.startAt) return 'upcoming'
   if (now < contest.endAt) return 'live'
   return 'ended'
+}
+
+/** 学生端可见的赛事：已发布，且不是 CTF / 高校赛历史兼容类型。 */
+export function studentVisibleContests(contests: Contest[]): Contest[] {
+  return contests.filter((c) => c.published !== false && c.type !== 'ctf' && c.type !== 'university')
 }
 
 /** 报名窗口状态。 */

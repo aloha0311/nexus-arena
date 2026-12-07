@@ -9,8 +9,12 @@ import { Button } from '../../components/ui/Button'
  * 这里列出所有待审核报名，并跳转到对应赛事的报名管理区域。
  */
 export function AdminRegistrations() {
-  const { adminRegistrations } = useApp()
-  const pending = adminRegistrations.filter((r) => r.status === '待审核')
+  const { adminRegistrations, can, visibleContestsFor, teacher } = useApp()
+  // 只汇总当前身份有报名审核权限的赛事，避免越权查看
+  const visibleIds = new Set(visibleContestsFor(teacher.id).map((c) => c.id))
+  const pending = adminRegistrations.filter(
+    (r) => r.status === '待审核' && visibleIds.has(r.contestId) && can('contest.review', { contestId: r.contestId }),
+  )
   const groups = Array.from(new Set(pending.map((r) => r.contestId)))
 
   return (
@@ -39,7 +43,11 @@ export function AdminRegistrations() {
             </Panel>
           )
         })}
-        {groups.length === 0 && <Panel className="p-8 text-center text-[11.5px] text-faint">当前没有待审核报名。</Panel>}
+        {groups.length === 0 && (
+          <Panel className="p-8 text-center text-[11.5px] text-faint">
+            {can('contest.review') ? '当前没有待审核报名。' : '你没有报名审核权限，暂无可处理的报名。'}
+          </Panel>
+        )}
       </div>
     </div>
   )

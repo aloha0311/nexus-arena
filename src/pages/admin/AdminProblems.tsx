@@ -241,10 +241,17 @@ export function AdminProblems() {
                     </div>
                     <button
                       onClick={() => setProblemVisibility(p.id, !(p.visibleToStudents ?? true))}
-                      className={(p.visibleToStudents ?? true) ? 'text-left text-[10.5px] text-green' : 'text-left text-[10.5px] text-faint'}
-                      title="点击切换学生端可见性"
+                      disabled={status !== 'published'}
+                      className={
+                        status !== 'published'
+                          ? 'cursor-not-allowed text-left text-[10.5px] text-faint/60'
+                          : (p.visibleToStudents ?? true)
+                            ? 'text-left text-[10.5px] text-green'
+                            : 'text-left text-[10.5px] text-faint'
+                      }
+                      title={status !== 'published' ? '发布后才能设置学生端可见性' : '点击切换学生端可见性'}
                     >
-                      {(p.visibleToStudents ?? true) ? '可见' : '不可见'}
+                      {status !== 'published' ? '未发布' : (p.visibleToStudents ?? true) ? '可见' : '不可见'}
                     </button>
                     <Badge tone={problemStatusTone[status]}>{problemStatusLabel[status]}</Badge>
                     <div className="flex items-center gap-1">

@@ -91,6 +91,20 @@ export function ProblemWorkspace() {
     return () => window.clearTimeout(timer)
   }, [code, lang, problem])
 
+  const studentVisible = (problem?.status ?? 'published') === 'published' && (problem?.visibleToStudents ?? true)
+  const isAdminView = from === 'admin'
+  if (problem && !studentVisible && !isAdminView) {
+    return (
+      <div className="flex min-h-screen items-center justify-center bg-bg p-6">
+        <Panel className="w-full max-w-md p-8 text-center">
+          <div className="text-sm text-ink">题目暂不可用</div>
+          <p className="mt-2 text-xs text-muted">这道题目尚未发布或已被设为学生不可见。</p>
+          <Link to="/problems" className="mt-4 inline-block text-xs text-brand-300">返回题库中心</Link>
+        </Panel>
+      </div>
+    )
+  }
+
   if (!problem) {
     return (
       <div className="flex min-h-screen items-center justify-center bg-bg p-6">
