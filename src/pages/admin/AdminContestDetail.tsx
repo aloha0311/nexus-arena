@@ -23,6 +23,7 @@ import { Tabs } from '../../components/ui/Tabs'
 import { Modal } from '../../components/ui/Overlay'
 import { Avatar } from '../../components/ui/Avatar'
 import {
+  problemStatusLabel,
   adminContestStatusLabel,
   adminContestStatusOf,
   buildResults,
@@ -301,8 +302,12 @@ export function AdminContestDetail() {
                       <span className="text-faint">#{p!.id}</span> {p!.title}
                     </span>
                     <span className="text-[10px] text-faint">{p!.difficulty}</span>
-                    <Badge tone={statusOfProblem(p!) === 'published' ? 'green' : 'amber'}>
-                      {statusOfProblem(p!) === 'published' ? '已发布' : '待审核'}
+                    <Badge tone={statusOfProblem(p!) === 'published' ? (p!.visibleToStudents ?? true ? 'green' : 'neutral') : 'amber'}>
+                      {statusOfProblem(p!) !== 'published'
+                        ? problemStatusLabel[statusOfProblem(p!)]
+                        : p!.visibleToStudents ?? true
+                          ? '学生可见'
+                          : '学生不可见'}
                     </Badge>
                   </div>
                 ))}
@@ -576,7 +581,7 @@ export function AdminContestDetail() {
             <div className="text-[11.5px] text-muted">
               依据已通过报名的参赛名额生成，{contest.format === 'ioi' ? '按题目得分求和排名' : '按通过题数与罚时排名'}。
             </div>
-            <Button variant="secondary" size="sm" className="h-9" onClick={exportResults} disabled={!mine && can('contest.results', { contestId: contest.id })}>
+            <Button variant="secondary" size="sm" className="h-9" onClick={exportResults} disabled={!(mine && can('contest.results', { contestId: contest.id }))}>
               <Download className="h-3.5 w-3.5" /> 导出成绩
             </Button>
           </div>

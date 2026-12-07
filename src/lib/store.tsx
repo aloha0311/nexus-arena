@@ -41,6 +41,8 @@ import type {
   Verdict,
 } from './types'
 import {
+  SUPER_ONLY_PERMISSIONS,
+  permissionLabel,
   currentTeacher,
   normalizeContest,
   seedContestEvents,
@@ -326,6 +328,8 @@ interface AppContextValue extends AppState {
   visibleContestsFor: (teacherId?: string) => Contest[]
   /** 判题服务节点心跳检查 */
   checkJudgeService: () => void
+  /** 手动恢复判题节点（服务恢复后） */
+  restoreJudgeNode: (nodeId: string) => void
 }
 
 const AppContext = createContext<AppContextValue | null>(null)
@@ -533,6 +537,10 @@ export function AppProvider({ children }: { children: ReactNode }) {
         toast('info', '已有报名记录', existing.status === 'pending' ? '当前报名正在审核中。' : '你已报名该赛事。')
         return existing
       }
+      if (contest.registerFrom && Date.now() < contest.registerFrom) {
+        toast('warning', '报名尚未开放', '本场报名通道还未开启，请留意报名开始时间。')
+        return null
+      }
       if (Date.now() > contest.registerBy) {
         toast('warning', '报名已截止', '本场报名通道已经关闭。')
         return null
@@ -678,6 +686,7 @@ export function AppProvider({ children }: { children: ReactNode }) {
   const leaveTeam = useCallback((teamId: string) => {
     const team = teams.find((item) => item.id === teamId)
     if (!team) return false
+    if (team.status === 'locked') { toast('warning', '成员名单已锁定', '报名已通过，如需调整成员请先撤销报名。'); return false }
     if (team.leaderId === user.id) { toast('warning', '队长不能直接退出', '请先转让队长或解散队伍。'); return false }
     setTeams((prev) => prev.map((item) => item.id === teamId ? { ...item, members: item.members.filter((m) => m.playerId !== user.id) } : item))
     toast('info', '已退出队伍', team.name)
@@ -687,6 +696,7 @@ export function AppProvider({ children }: { children: ReactNode }) {
   const removeTeamMember = useCallback((teamId: string, playerId: string) => {
     const team = teams.find((item) => item.id === teamId)
     if (!team || team.leaderId !== user.id || playerId === user.id) return false
+    if (team.status === 'locked') { toast('warning', '成员名单已锁定', '报名已通过，无法移除队员。'); return false }
     setTeams((prev) => prev.map((item) => item.id === teamId ? { ...item, members: item.members.filter((m) => m.playerId !== playerId) } : item))
     toast('info', '已移除队员', team.name)
     return true
@@ -695,6 +705,7 @@ export function AppProvider({ children }: { children: ReactNode }) {
   const transferCaptain = useCallback((teamId: string, playerId: string) => {
     const team = teams.find((item) => item.id === teamId)
     if (!team || team.leaderId !== user.id || !team.members.some((m) => m.playerId === playerId)) return false
+    if (team.status === 'locked') { toast('warning', '成员名单已锁定', '报名已通过，无法转让队长。'); return false }
     setTeams((prev) => prev.map((item) => item.id === teamId ? { ...item, leaderId: playerId, members: item.members.map((m) => ({ ...m, role: m.playerId === playerId ? 'leader' : m.playerId === user.id ? 'member' : m.role })) } : item))
     toast('success', '已转让队长', team.name)
     return true
@@ -868,6 +879,22 @@ export function AppProvider({ children }: { children: ReactNode }) {
 
   const setContestPaused = useCallback<AppContextValue['setContestPaused']>(
     (contestId, paused, reason, options = {}) => {
+      const current = contests.find((c) => c.id === contestId)
+      if (!current) return
+      // 只有进行中的赛事可以暂停；已结束的赛事不能暂停或恢复
+      if (paused) {
+        if (Date.now() >= current.endAt) {
+          toast('warning', '赛事已结束', '已结束的赛事无法暂停。')
+          return
+        }
+        if (Date.now() < current.startAt) {
+          toast('warning', '赛事尚未开始', '请等待赛事开始后再暂停。')
+          return
+        }
+        if (current.paused) return
+      } else if (!current.paused) {
+        return
+      }
       setContests((prev) =>
         prev.map((c) => {
           if (c.id !== contestId) return c
@@ -922,14 +949,33 @@ export function AppProvider({ children }: { children: ReactNode }) {
     (contestId: string) => {
       const contest = contests.find((c) => c.id === contestId)
       if (!contest) return
+      const now = Date.now()
       setContests((prev) =>
-        prev.map((c) => (c.id === contestId ? { ...c, paused: false, pausedRemainingMs: undefined, pausedAt: undefined, endAt: Date.now() - 1000 } : c)),
+        prev.map((c) => (c.id === contestId ? { ...c, paused: false, pausedRemainingMs: undefined, pausedAt: undefined, pauseReason: undefined, emergencyPaused: false, endAt: now - 1000 } : c)),
       )
-      addLog({ actor: teacher.name, action: '结束赛事', target: contest.title, level: 'warning' })
-      pushContestEvent(contestId, '结束比赛', '停止接收提交并生成最终排行榜')
-      toast('success', '赛事已结束', '已停止接收提交，最终排行榜已生成。')
+      // 结算：已通过报名转为「已完赛」，并通知参赛选手成绩已生成
+      setRegistrations((prev) => {
+        const entries = Object.entries(prev)
+        if (!entries.length) return prev
+        return Object.fromEntries(
+          entries.map(([cid, record]) => [cid, record.contestId === contestId && record.status === 'approved' ? { ...record, status: 'completed' as const, updatedAt: now } : record]),
+        )
+      })
+      const finished = adminRegistrations.filter((r) => r.contestId === contestId && r.status === '已通过')
+      if (finished.length) {
+        pushNotification({
+          kind: 'contest',
+          title: '赛事已结束',
+          body: `${contest.title} 已结束，最终排行榜与成绩已生成，可在赛事详情查看。`,
+          href: `/contests/${contestId}`,
+          contestId,
+        })
+      }
+      addLog({ actor: teacher.name, action: '结束赛事', target: contest.title, detail: `结算 ${finished.length} 条参赛记录`, level: 'warning' })
+      pushContestEvent(contestId, '结束比赛', `停止接收提交，结算 ${finished.length} 条参赛记录并生成最终排行榜`)
+      toast('success', '赛事已结束', `已结算 ${finished.length} 条参赛记录，最终排行榜已生成。`)
     },
-    [addLog, contests, pushContestEvent, teacher.name, toast],
+    [addLog, adminRegistrations, contests, pushContestEvent, pushNotification, teacher.name, toast],
   )
 
   const publishAnnouncement = useCallback(
@@ -962,6 +1008,14 @@ export function AppProvider({ children }: { children: ReactNode }) {
       if (row.status !== '待审核') {
         toast('warning', '该记录已处理', '已通过或已拒绝的报名不能重复审批。')
         return
+      }
+      // 通过前校验容量，避免审核超过赛事报名上限
+      if (status === 'approved') {
+        const contest = contests.find((c) => c.id === row.contestId)
+        if (contest?.capacity && contest.participantCount >= contest.capacity) {
+          toast('warning', '赛事名额已满', `「${contest.title}」已达报名上限 ${contest.capacity} 人，请先扩容或拒绝部分报名。`)
+          return
+        }
       }
       setAdminRegistrations((prev) =>
         prev.map((r) =>
@@ -1007,16 +1061,36 @@ export function AppProvider({ children }: { children: ReactNode }) {
         detail: status === 'rejected' ? rejectReason : undefined,
         level: status === 'rejected' ? 'warning' : 'info',
       })
+      // 审核通过后占用名额并锁定队伍名单；拒绝不改变人数
+      if (status === 'approved') {
+        setContests((prev) => prev.map((c) => (c.id === row.contestId ? { ...c, participantCount: c.participantCount + 1 } : c)))
+        if (row.registrationType === 'team' && row.team) {
+          setTeams((prev) => prev.map((t) => (t.contestId === row.contestId && t.name === row.team ? { ...t, status: 'locked' } : t)))
+        }
+      }
       pushContestEvent(row.contestId, status === 'approved' ? '报名通过' : '报名拒绝', `${row.name}${status === 'rejected' ? ` · ${rejectReason ?? ''}` : ''}`)
       toast(status === 'approved' ? 'success' : 'warning', status === 'approved' ? '报名已通过' : '报名已拒绝', `${row.name} · ${row.contestTitle}`)
     },
-    [addLog, adminRegistrations, pushContestEvent, pushNotification, teacher.name, toast],
+    [addLog, adminRegistrations, contests, pushContestEvent, pushNotification, teacher.name, toast],
   )
 
   const bulkApproveContestRegistrations = useCallback(
     (ids: string[]) => {
-      const pending = adminRegistrations.filter((r) => ids.includes(r.id) && r.status === '待审核')
-      if (!pending.length) return 0
+      const candidates = adminRegistrations.filter((r) => ids.includes(r.id) && r.status === '待审核')
+      if (!candidates.length) return 0
+      // 按赛事容量上限截断，超出部分的记录保持待审核
+      const accepted: typeof candidates = []
+      const remaining = new Map<string, number>()
+      contests.forEach((c) => remaining.set(c.id, c.capacity ? Math.max(0, c.capacity - c.participantCount) : Number.MAX_SAFE_INTEGER))
+      candidates.forEach((row) => {
+        const left = remaining.get(row.contestId) ?? Number.MAX_SAFE_INTEGER
+        if (left > 0) {
+          accepted.push(row)
+          remaining.set(row.contestId, left - 1)
+        }
+      })
+      const pending = accepted
+      const skipped = candidates.length - accepted.length
       setAdminRegistrations((prev) =>
         prev.map((r) =>
           ids.includes(r.id) && r.status === '待审核'
@@ -1042,10 +1116,27 @@ export function AppProvider({ children }: { children: ReactNode }) {
           contestId: row.contestId,
         }),
       )
+      setContests((prev) => {
+        const add = new Map<string, number>()
+        pending.forEach((row) => add.set(row.contestId, (add.get(row.contestId) ?? 0) + 1))
+        return prev.map((c) => (add.has(c.id) ? { ...c, participantCount: c.participantCount + (add.get(c.id) ?? 0) } : c))
+      })
+      // 队伍报名通过后锁定名单
+      const lockedTeams = pending.filter((row) => row.registrationType === 'team' && row.team)
+      if (lockedTeams.length) {
+        setTeams((prev) =>
+          prev.map((t) =>
+            lockedTeams.some((row) => row.team === t.name && row.contestId === t.contestId) ? { ...t, status: 'locked' } : t,
+          ),
+        )
+      }
+      if (skipped > 0) {
+        toast('warning', `已通过 ${pending.length} 条，${skipped} 条超出名额`, '超出赛事报名上限的记录保持待审核。')
+      }
       addLog({ actor: teacher.name, action: '批量通过报名', target: `${pending.length} 条记录`, level: 'info' })
       return pending.length
     },
-    [addLog, adminRegistrations, pushNotification, teacher.name],
+    [addLog, adminRegistrations, contests, pushNotification, teacher.name, toast],
   )
 
   const saveProblem = useCallback(
@@ -1139,6 +1230,18 @@ export function AppProvider({ children }: { children: ReactNode }) {
 
   const grantPermissions = useCallback<AppContextValue['grantPermissions']>(
     (input) => {
+      // 只有超级管理员可以分配权限管理、赛事创建编辑等治理类权限
+      if (teacher.role !== 'super') {
+        const blocked = input.permissions.filter((p) => SUPER_ONLY_PERMISSIONS.includes(p))
+        if (blocked.length) {
+          toast('warning', '无权授予这些权限', `${blocked.map((p) => permissionLabel[p]).join('、')} 只能由超级管理员分配。`)
+          return
+        }
+        if (input.teacherId === teacher.id) {
+          toast('warning', '不能修改自己的权限', '普通教师无法给自己或他人授权。')
+          return
+        }
+      }
       const grant: Grant = {
         id: `grant-${Date.now()}`,
         teacherId: input.teacherId,
@@ -1197,8 +1300,10 @@ export function AppProvider({ children }: { children: ReactNode }) {
 
   const checkJudgeService = useCallback(() => {
     setJudgeNodes((prev) => {
+      const now = Date.now()
       const next = prev.map((node) =>
-        node.online && Date.now() - node.lastHeartbeatAt > 60_000
+        // 在线节点心跳超时 → 标记为异常；异常节点收到心跳 → 自动恢复
+        node.online && now - node.lastHeartbeatAt > 60_000
           ? { ...node, online: false, note: '心跳超时' }
           : node,
       )
@@ -1209,6 +1314,28 @@ export function AppProvider({ children }: { children: ReactNode }) {
     })
   }, [toast])
 
+  /** 手动恢复判题节点（模拟服务恢复后上线） */
+  const restoreJudgeNode = useCallback(
+    (nodeId: string) => {
+      setJudgeNodes((prev) =>
+        prev.map((n) => (n.id === nodeId ? { ...n, online: true, note: undefined, lastHeartbeatAt: Date.now() } : n)),
+      )
+      addLog({ actor: teacher.name, action: '恢复判题节点', target: nodeId, level: 'info' })
+      toast('success', '节点已恢复', `${nodeId} 已重新上线，可确认恢复受影响的赛事。`)
+    },
+    [addLog, teacher.name, toast],
+  )
+
+  // 学生端只消费已发布赛事与可见题目；管理端需要完整数据做管理
+  const exposedContests = useMemo(
+    () => (role === 'admin' ? contests : contests.filter((c) => c.published !== false)),
+    [role, contests],
+  )
+  const exposedProblems = useMemo(
+    () => (role === 'admin' ? problems : problems.filter((p) => (p.status ?? 'published') === 'published' && (p.visibleToStudents ?? true))),
+    [role, problems],
+  )
+
   const value = useMemo<AppContextValue>(
     () => ({
       user,
@@ -1216,8 +1343,8 @@ export function AppProvider({ children }: { children: ReactNode }) {
       authed,
       authMethod,
       theme,
-      problems,
-      contests,
+      problems: exposedProblems,
+      contests: exposedContests,
       solved,
       favorites,
       submissions,
@@ -1283,6 +1410,7 @@ export function AppProvider({ children }: { children: ReactNode }) {
       can,
       visibleContestsFor,
       checkJudgeService,
+      restoreJudgeNode,
     }),
     [
       user,
@@ -1290,8 +1418,8 @@ export function AppProvider({ children }: { children: ReactNode }) {
       authed,
       authMethod,
       theme,
-      problems,
-      contests,
+      exposedProblems,
+      exposedContests,
       solved,
       favorites,
       submissions,
@@ -1357,6 +1485,7 @@ export function AppProvider({ children }: { children: ReactNode }) {
       can,
       visibleContestsFor,
       checkJudgeService,
+      restoreJudgeNode,
     ],
   )
 

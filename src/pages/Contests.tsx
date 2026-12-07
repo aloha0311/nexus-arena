@@ -39,6 +39,7 @@ import { Avatar } from '../components/ui/Avatar'
 import { ContestCard } from '../components/shared/ContestCard'
 import { ContestCover } from '../components/shared/ContestCover'
 import { players } from '../lib/data'
+import { studentVisibleContests } from '../lib/teacher'
 
 const typeLabel: Record<ContestType, string> = {
   individual: '个人赛',
@@ -77,7 +78,7 @@ function readFilters(): Filters {
 
 export function Contests() {
   const { contests: allContests, registrations, role, isRegistered, registrationOf } = useApp()
-  const contests = useMemo(() => allContests.filter((c) => c.type !== 'ctf' && c.type !== 'university'), [allContests])
+  const contests = useMemo(() => studentVisibleContests(allContests), [allContests])
   const navigate = useNavigate()
   const [filters, setFilters] = useState<Filters>(readFilters)
   const { view, query, type, source, registrationMode, difficulty, sort } = filters

@@ -11,7 +11,7 @@ import { Modal } from '../../components/ui/Overlay'
 import { adminContestStatusLabel, adminContestStatusOf } from '../../lib/teacher'
 
 export function AdminJudge() {
-  const { judgeNodes, contests, can, visibleContestsFor, teacher, checkJudgeService, setContestPaused, toast } = useApp()
+  const { judgeNodes, contests, can, visibleContestsFor, teacher, checkJudgeService, restoreJudgeNode, setContestPaused, toast } = useApp()
   const [target, setTarget] = useState<string | null>(null)
   const [reason, setReason] = useState('')
 
@@ -82,9 +82,11 @@ export function AdminJudge() {
             </div>
             {node.note && <div className="mt-1.5 text-[10px] text-rose">{node.note}</div>}
             {!node.online && (
-              <div className="mt-2.5 flex items-center justify-between border-t border-line pt-2 text-[10px] text-faint">
-                <span>服务端自动重试中</span>
-                <span className="font-mono text-rose">HEARTBEAT LOST</span>
+              <div className="mt-2.5 flex items-center justify-between gap-2 border-t border-line pt-2">
+                <span className="font-mono text-[9px] text-rose">HEARTBEAT LOST</span>
+                <Button variant="secondary" size="sm" className="h-7 px-2 text-[10px]" onClick={() => restoreJudgeNode(node.id)}>
+                  服务已恢复
+                </Button>
               </div>
             )}
           </Panel>

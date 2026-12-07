@@ -32,15 +32,8 @@ const PAGE_SIZE = 12
 
 export function Problems() {
   const { problems: allProblems, isSolved, solved, favorites, toggleFavorite, isFavorite } = useApp()
-  const problems = useMemo(
-    () =>
-      allProblems.filter(
-        (p) =>
-          (p.status ?? 'published') === 'published' &&
-          (p.visibleToStudents ?? true),
-      ),
-    [allProblems],
-  )
+  // store 已按角色过滤为「已发布 + 学生可见」的题目
+  const problems = allProblems
   const navigate = useNavigate()
   const [params] = useSearchParams()
   const [query, setQuery] = useState('')
