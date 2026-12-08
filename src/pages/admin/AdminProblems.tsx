@@ -28,7 +28,7 @@ import { Tabs } from '../../components/ui/Tabs'
 import { Modal } from '../../components/ui/Overlay'
 import { Markdown } from '../../components/ui/Markdown'
 import { KindSwitch, type ContestKind } from '../../components/admin/KindSwitch'
-import { categoryByName, coreAlgorithmOf } from '../../lib/algorithms'
+import { algorithmCategories, categoryByName, coreAlgorithmOf } from '../../lib/algorithms'
 import {
   importPreviewRows,
   problemStatusLabel,
@@ -36,7 +36,7 @@ import {
   statusOfProblem,
 } from '../../lib/teacher'
 
-const categories = ['数组与字符串', '数据结构', '动态规划', '贪心', '图论', '搜索', '数学', '字符串算法']
+const categories = algorithmCategories.map(({ name }) => name)
 
 const emptyForm = () => ({
   title: '',
@@ -122,7 +122,6 @@ export function AdminProblems() {
       <PageHeader
         eyebrow="题目管理"
         title="题目管理"
-        description="管理 OJ 题目：创建、审核、发布与下架，并设置每道题是否对学生可见。"
         actions={
           kind === 'oj' ? (
             <>
@@ -173,10 +172,6 @@ export function AdminProblems() {
             <Search className="pointer-events-none absolute left-3 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-faint" />
             <Input value={query} onChange={(e) => setQuery(e.target.value)} placeholder="搜索题号、标题或标签…" className="h-9 pl-8 text-[11.5px]" />
           </div>
-          <Select value={category} onChange={(e) => setCategory(e.target.value)} className="h-9 w-[130px] text-[11.5px]" aria-label="分类">
-            <option value="all">全部分类</option>
-            {categories.map((c) => <option key={c} value={c}>{c}</option>)}
-          </Select>
           <Select value={difficulty} onChange={(e) => setDifficulty(e.target.value as typeof difficulty)} className="h-9 w-[110px] text-[11.5px]" aria-label="难度">
             <option value="all">全部难度</option>
             <option value="Easy">简单</option>
@@ -186,10 +181,30 @@ export function AdminProblems() {
         </div>
       </div>
 
+      <div role="group" aria-label="算法分类" className="mb-4 flex flex-wrap gap-2">
+        {[{ name: 'all', description: '全部算法分类', icon: null }, ...algorithmCategories].map(({ name, description, icon: Icon }) => (
+          <button
+            key={name}
+            type="button"
+            onClick={() => setCategory(name)}
+            aria-pressed={category === name}
+            title={description}
+            className={cn(
+              'flex shrink-0 items-center gap-1.5 rounded-lg border px-2.5 py-1 text-[11px] transition',
+              category === name ? 'border-brand/35 bg-brand/[0.12] text-brand-300' : 'border-line text-muted hover:border-line-strong hover:text-ink',
+            )}
+          >
+            {Icon && <Icon className="h-3.5 w-3.5" />}
+            {name === 'all' ? '全部' : name}
+            {name !== 'all' && <span className="font-mono text-[9.5px] text-faint">{problems.filter((p) => p.category === name).length}</span>}
+          </button>
+        ))}
+      </div>
+
       <Panel className="overflow-hidden">
         <div className="overflow-x-auto">
           <div className="min-w-[980px]">
-            <div className="grid grid-cols-[64px_minmax(0,1fr)_80px_200px_80px_90px_110px] items-center gap-3 border-b border-line bg-ghost px-4 py-2.5">
+            <div className="grid grid-cols-[64px_minmax(0,1fr)_80px_200px_80px_90px_264px] items-center gap-3 border-b border-line bg-ghost px-4 py-2.5">
               {['编号', '题目', '难度', '核心算法 / 知识点', '学生可见', '状态', '操作'].map((h) => (
                 <span key={h} className="table-head">{h}</span>
               ))}
@@ -210,7 +225,7 @@ export function AdminProblems() {
                       <span className="h-1.5 w-1.5 rounded-full bg-line-strong" /> 其他题目 · 只读
                     </div>
                   )}
-                  <div className="grid grid-cols-[64px_minmax(0,1fr)_80px_200px_80px_90px_110px] items-center gap-3 px-4 py-3 transition hover:bg-ghost-strong">
+                  <div className="grid grid-cols-[64px_minmax(0,1fr)_80px_200px_80px_90px_264px] items-center gap-3 px-4 py-3 transition hover:bg-ghost-strong">
                     <span className="font-mono text-[10.5px] text-faint">#{p.id}</span>
                     <div className="min-w-0">
                       <div className="truncate text-[12px] font-medium text-ink">{p.title}</div>
@@ -254,25 +269,25 @@ export function AdminProblems() {
                       {status !== 'published' ? '未发布' : (p.visibleToStudents ?? true) ? '可见' : '不可见'}
                     </button>
                     <Badge tone={problemStatusTone[status]}>{problemStatusLabel[status]}</Badge>
-                    <div className="flex items-center gap-1">
+                    <div className="flex flex-nowrap items-center gap-1 whitespace-nowrap [&>*]:shrink-0">
                       {!mine && <span className="mr-1 text-[9.5px] text-faint">只读</span>}
                       {can('problem.review') && status !== 'published' && (
-                        <button onClick={() => setReviewing(p)} className="rounded-md border border-green/25 bg-green/[0.06] p-1.5 text-green transition hover:bg-green/[0.12]" title={status === 'review' ? '审核题目' : '预览与发布'}>
-                          <BadgeCheck className="h-3 w-3" />
+                        <button onClick={() => setReviewing(p)} className="inline-flex items-center gap-1 whitespace-nowrap rounded-md border border-green/25 bg-green/[0.06] px-2 py-1 text-[10.5px] text-green transition hover:bg-green/[0.12]" title={status === 'review' ? '审核题目' : '预览与发布'}>
+                          <BadgeCheck className="h-3 w-3" /> {status === 'review' ? '审核' : '预览与发布'}
                         </button>
                       )}
                       {can('problem.review') && status === 'published' && (
-                        <button onClick={() => unpublishProblem(p.id)} className="rounded-md border border-line-strong p-1.5 text-faint transition hover:text-rose" title="下架题目">
-                          <Archive className="h-3 w-3" />
+                        <button onClick={() => unpublishProblem(p.id)} className="inline-flex items-center gap-1 whitespace-nowrap rounded-md border border-line-strong px-2 py-1 text-[10.5px] text-faint transition hover:text-rose" title="下架题目">
+                          <Archive className="h-3 w-3" /> 下架题目
                         </button>
                       )}
                       {mine && can('problem.edit') && (
-                        <button onClick={() => { setEditing(p); setEditorOpen(true) }} className="rounded-md border border-line-strong p-1.5 text-muted transition hover:text-ink" title="编辑题目">
-                          <Pencil className="h-3 w-3" />
+                        <button onClick={() => { setEditing(p); setEditorOpen(true) }} className="inline-flex items-center gap-1 whitespace-nowrap rounded-md border border-line-strong px-2 py-1 text-[10.5px] text-muted transition hover:text-ink" title="编辑题目">
+                          <Pencil className="h-3 w-3" /> 编辑题目
                         </button>
                       )}
-                      <Link to={`/problems/${p.id}?from=admin`} className="rounded-md border border-line-strong p-1.5 text-muted transition hover:text-ink" title="选手端预览">
-                        <Eye className="h-3 w-3" />
+                      <Link to={`/problems/${p.id}?from=admin`} className="inline-flex items-center gap-1 whitespace-nowrap rounded-md border border-line-strong px-2 py-1 text-[10.5px] text-muted transition hover:text-ink" title="选手端预览">
+                        <Eye className="h-3 w-3" /> 选手端预览
                       </Link>
                     </div>
                   </div>

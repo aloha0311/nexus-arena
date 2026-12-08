@@ -1,10 +1,11 @@
 import { useMemo, useState } from 'react'
-import { Link, useParams, useSearchParams } from 'react-router-dom'
+import { Link, useNavigate, useParams, useSearchParams } from 'react-router-dom'
 import {
   AlertTriangle,
   ArrowLeft,
   Check,
   Download,
+  Eye,
   Megaphone,
   Pause,
   Pencil,
@@ -56,6 +57,7 @@ export function AdminContestDetail() {
   const [params, setParams] = useSearchParams()
   const contest = contests.find((c) => c.id === id)
 
+  const navigate = useNavigate()
   const panelParam = params.get('panel')
   const panel: PanelKey = panelParam === 'registrations' || panelParam === 'control' || panelParam === 'results' || panelParam === 'config' ? panelParam : 'config'
   const setPanel = (next: PanelKey) => {
@@ -215,6 +217,9 @@ export function AdminContestDetail() {
         description={contest.subtitle}
         actions={
           <>
+            <Button variant="secondary" size="sm" className="h-9" onClick={() => navigate(`/contests/${contest.id}?preview=${panel}`)}>
+              <Eye className="h-3.5 w-3.5" /> 选手端预览
+            </Button>
             {!isCtf && mine && can('contest.announce', { contestId: contest.id }) && (
               <Button variant="secondary" size="sm" className="h-9" onClick={() => setAnnounceOpen(true)}>
                 <Megaphone className="h-3.5 w-3.5" /> 发布公告

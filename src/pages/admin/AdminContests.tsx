@@ -112,7 +112,6 @@ export function AdminContests() {
       <PageHeader
         eyebrow="赛事管理"
         title="赛事全生命周期"
-        description="赛事分为 OJ 与 CTF 两类并列赛事形态。一期完整开放 OJ，CTF 已预留入口与数据结构。"
       />
 
       <KindSwitch
@@ -157,7 +156,7 @@ export function AdminContests() {
           <Panel className="overflow-hidden">
             <div className="overflow-x-auto">
               <div className="min-w-[1080px]">
-                <div className="grid grid-cols-[minmax(0,1.4fr)_74px_96px_158px_104px_76px_210px] items-center gap-3 border-b border-line bg-ghost px-4 py-2.5">
+                <div className="grid grid-cols-[minmax(0,1.4fr)_74px_96px_158px_104px_76px_388px] items-center gap-3 border-b border-line bg-ghost px-4 py-2.5">
                   {['赛事名称', '赛制', '状态', '比赛时间', '报名人数', '待审核', '操作'].map((h) => (
                     <span key={h} className="table-head">{h}</span>
                   ))}
@@ -181,7 +180,7 @@ export function AdminContests() {
                         </div>
                       ) : null}
                       <div
-                        className="grid grid-cols-[minmax(0,1.4fr)_74px_96px_158px_104px_76px_210px] items-center gap-3 px-4 py-3 transition hover:bg-ghost-strong"
+                        className="grid grid-cols-[minmax(0,1.4fr)_74px_96px_158px_104px_76px_388px] items-center gap-3 px-4 py-3 transition hover:bg-ghost-strong"
                       >
                         <div className="min-w-0">
                           <Link to={`/admin/contests/${c.id}`} className="block truncate text-[12.5px] font-medium text-ink hover:text-brand">
@@ -237,26 +236,26 @@ export function AdminContests() {
                           )}
                         </div>
                         {/* 操作：与赛事详情的四个区域一一对应；无权限只读 */}
-                        <div className="flex items-center gap-1">
+                        <div className="flex flex-nowrap items-center gap-1 whitespace-nowrap [&>*]:shrink-0">
                           {!isMine ? (
-                            <Link to={`/admin/contests/${c.id}`} className="rounded-md border border-line-strong p-1.5 text-muted transition hover:text-ink" title="查看">
-                              <Eye className="h-3 w-3" />
+                            <Link to={`/admin/contests/${c.id}`} className="inline-flex items-center gap-1 whitespace-nowrap rounded-md border border-line-strong px-2 py-1 text-[10.5px] text-muted transition hover:text-ink" title="查看">
+                              <Eye className="h-3 w-3" /> 查看
                             </Link>
                           ) : (
                           <>
                           <Link
                             to={`/admin/contests/${c.id}?panel=config`}
-                            className="rounded-md border border-line-strong p-1.5 text-muted transition hover:border-brand/40 hover:text-brand"
+                            className="inline-flex items-center gap-1 whitespace-nowrap rounded-md border border-line-strong px-2 py-1 text-[10.5px] text-muted transition hover:border-brand/40 hover:text-brand"
                             title="基本信息"
                           >
-                            <Settings2 className="h-3 w-3" />
+                            <Settings2 className="h-3 w-3" /> 基本信息
                           </Link>
                           <Link
                             to={`/admin/contests/${c.id}?panel=registrations`}
-                            className="relative rounded-md border border-line-strong p-1.5 text-muted transition hover:border-brand/40 hover:text-brand"
+                            className="relative inline-flex items-center gap-1 whitespace-nowrap rounded-md border border-line-strong px-2 py-1 text-[10.5px] text-muted transition hover:border-brand/40 hover:text-brand"
                             title="报名管理"
                           >
-                            <ClipboardList className="h-3 w-3" />
+                            <ClipboardList className="h-3 w-3" /> 报名管理
                             {pending > 0 && (
                               <span className="absolute -right-1.5 -top-1.5 flex h-3.5 min-w-3.5 items-center justify-center rounded-full border border-bg bg-amber px-1 font-mono text-[8px] font-semibold text-white">
                                 {pending}
@@ -265,33 +264,33 @@ export function AdminContests() {
                           </Link>
                           <Link
                             to={`/admin/contests/${c.id}?panel=control`}
-                            className="rounded-md border border-line-strong p-1.5 text-muted transition hover:border-brand/40 hover:text-brand"
+                            className="inline-flex items-center gap-1 whitespace-nowrap rounded-md border border-line-strong px-2 py-1 text-[10.5px] text-muted transition hover:border-brand/40 hover:text-brand"
                             title="比赛控制"
                           >
-                            <CalendarClock className="h-3 w-3" />
+                            <CalendarClock className="h-3 w-3" /> 比赛控制
                           </Link>
                           <Link
                             to={`/admin/contests/${c.id}?panel=results`}
-                            className="rounded-md border border-line-strong p-1.5 text-muted transition hover:border-brand/40 hover:text-brand"
+                            className="inline-flex items-center gap-1 whitespace-nowrap rounded-md border border-line-strong px-2 py-1 text-[10.5px] text-muted transition hover:border-brand/40 hover:text-brand"
                             title="成绩"
                           >
-                            <Trophy className="h-3 w-3" />
+                            <Trophy className="h-3 w-3" /> 成绩
                           </Link>
                           {status === 'draft' && (
                             <>
                               <button
                                 onClick={() => saveContest(c, { publish: true })}
-                                className="rounded-md border border-green/25 bg-green/[0.06] p-1.5 text-green transition hover:bg-green/[0.12]"
+                                className="inline-flex items-center gap-1 whitespace-nowrap rounded-md border border-green/25 bg-green/[0.06] px-2 py-1 text-[10.5px] text-green transition hover:bg-green/[0.12]"
                                 title="发布赛事"
                               >
-                                <Play className="h-3 w-3" />
+                                <Play className="h-3 w-3" /> 发布赛事
                               </button>
                               <button
                                 onClick={() => setConfirmDelete(c)}
-                                className="rounded-md border border-line-strong p-1.5 text-faint transition hover:text-rose"
+                                className="inline-flex items-center gap-1 whitespace-nowrap rounded-md border border-line-strong px-2 py-1 text-[10.5px] text-faint transition hover:text-rose"
                                 title="删除草稿"
                               >
-                                <Trash2 className="h-3 w-3" />
+                                <Trash2 className="h-3 w-3" /> 删除草稿
                               </button>
                             </>
                           )}

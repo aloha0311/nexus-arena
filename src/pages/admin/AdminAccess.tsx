@@ -64,14 +64,15 @@ export function AdminAccess() {
       <PageHeader
         eyebrow="权限管理"
         title="教师授权"
-        description="按功能授予权限。创建赛事与题目创建/审核/导入不需要资源范围；赛事管理类权限需要指定赛事。"
         actions={<Badge tone={isSuper ? 'brand' : 'neutral'} dot>{teacher.role === 'super' ? '超级管理员' : isSuper ? '有权限管理资格' : '无权限管理资格'}</Badge>}
       />
 
       <div className="grid grid-cols-1 gap-4 xl:grid-cols-12">
         <div className="xl:col-span-4">
-          <SectionTitle title="教师账号" action={<span className="text-[10.5px] text-faint">{teachers.length} 人</span>} />
           <Panel className="overflow-hidden">
+            <div className="border-b border-line px-4 pt-4">
+            <SectionTitle title="教师账号" action={<span className="text-[10.5px] text-faint">{teachers.length} 人</span>} />
+            </div>
             <div className="border-b border-line p-2.5">
               <div className="relative">
                 <Search className="pointer-events-none absolute left-3 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-faint" />

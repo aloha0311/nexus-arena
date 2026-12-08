@@ -51,9 +51,11 @@ import { Tabs } from '../components/ui/Tabs'
 
 export function ContestDetail() {
   const { id } = useParams()
-  const { contests, problems, isRegistered, registrationOf, registerContest, withdrawRegistration, user, submissions, registrations, isSolved, teamsForContest } = useApp()
+  const { authed, role, contests, problems, isRegistered, registrationOf, registerContest, withdrawRegistration, user, submissions, registrations, isSolved, teamsForContest } = useApp()
   const navigate = useNavigate()
   const [searchParams] = useSearchParams()
+  const previewPanel = searchParams.get('preview')
+  const isPreview = authed && role === 'admin' && previewPanel !== null
   const contest = contests.find((c) => c.id === id)
   const [registerOpen, setRegisterOpen] = useState(false)
   const [teamId, setTeamId] = useState('')
@@ -77,10 +79,10 @@ export function ContestDetail() {
   const registration = contest ? registrationOf(contest.id) : undefined
 
   useEffect(() => {
-    if (searchParams.get('register') === '1' && contest && !isRegistered(contest.id) && registration?.status !== 'pending') {
+    if (!isPreview && searchParams.get('register') === '1' && contest && !isRegistered(contest.id) && registration?.status !== 'pending') {
       setRegisterOpen(true)
     }
-  }, [searchParams, contest, isRegistered, registration?.status])
+  }, [isPreview, searchParams, contest, isRegistered, registration?.status])
 
   const scoreboard = useMemo(
     () => (contest ? buildContestBoard(contest.id, submissions, user) : []),
@@ -119,16 +121,28 @@ export function ContestDetail() {
   const missingMembers = selectedTeam ? Math.max(0, teamMin - selectedTeam.members.length) : teamMin
 
   const handleRegister = () => {
+    if (isPreview) {
+      toast('info', '当前为选手端预览')
+      return
+    }
     if (registration?.status === 'pending') { navigate('/my-registrations'); return }
     setRegisterOpen(true)
   }
 
   const handleWithdraw = () => {
+    if (isPreview) {
+      toast('info', '当前为选手端预览')
+      return
+    }
     if (!window.confirm('确认撤回报名？名额会释放，截止前可重新报名。')) return
     withdrawRegistration(contest.id)
   }
 
   const confirmRegister = () => {
+    if (isPreview) {
+      toast('info', '当前为选手端预览')
+      return
+    }
     if (!regForm.name.trim() || !regForm.school.trim() || !regForm.studentNo.trim() || !regForm.college.trim() || !regForm.grade.trim() || !regForm.phone.trim()) {
       setRegError('请补充姓名、学校、学号、学院、年级和联系电话。')
       return
@@ -175,6 +189,10 @@ export function ContestDetail() {
   }
 
   const handleShare = async () => {
+    if (isPreview) {
+      toast('info', '当前为选手端预览')
+      return
+    }
     try {
       await navigator.clipboard.writeText(window.location.href)
       toast('success', '链接已复制', '可以把这场赛事分享给你的队友。')
@@ -190,9 +208,11 @@ export function ContestDetail() {
 
   return (
     <div className="space-y-5">
-      <Link to="/contests" className="inline-flex items-center gap-1.5 text-[11px] text-faint transition hover:text-ink">
-        <ArrowLeft className="h-3.5 w-3.5" /> 返回竞赛中心
+      <Link to={isPreview ? `/admin/contests/${contest.id}?panel=${encodeURIComponent(previewPanel ?? 'config')}` : '/contests'} className="inline-flex items-center gap-1.5 text-[11px] text-faint transition hover:text-ink">
+        <ArrowLeft className="h-3.5 w-3.5" /> {isPreview ? '返回赛事管理详情' : '返回竞赛中心'}
       </Link>
+
+      {isPreview && <Badge tone="brand">选手端预览</Badge>}
 
       {/* HERO */}
       <ContestCover cover={contest.cover} code={contest.code} className="relative overflow-hidden rounded-2xl border border-line">
