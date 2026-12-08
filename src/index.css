@@ -68,6 +68,14 @@
     background-color: rgb(var(--bg));
   }
 
+  .student-theme[data-reduced-motion='true'] *,
+  .student-theme[data-reduced-motion='true'] *::before,
+  .student-theme[data-reduced-motion='true'] *::after {
+    animation-duration: 0.01ms !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
+
   body {
     @apply min-h-screen bg-bg font-sans text-ink;
     font-feature-settings: 'cv11', 'ss01';
@@ -559,6 +567,7 @@ input[type='number']::-webkit-inner-spin-button {
 }
 /* Student application: campus white-blue theme. Admin keeps its own tokens. */
 .student-theme {
+  --student-text-scale: 1;
   --bg: 245 248 252;
   --surface: 255 255 255;
   --card: 255 255 255;
@@ -591,3 +600,63 @@ input[type='number']::-webkit-inner-spin-button {
     rgb(var(--bg));
 }
 .student-theme .app-bg::after { opacity: .45; }
+
+.student-theme[data-text-scale='1.1'] { --student-text-scale: 1.1; }
+.student-theme[data-text-scale='1.2'] { --student-text-scale: 1.2; }
+
+/* Tailwind 的任意像素字号不会跟随根字号，这里按原字号单独放大。 */
+.student-theme [class~='text-[7px]'] { font-size: calc(7px * var(--student-text-scale)) !important; }
+.student-theme [class~='text-[7.5px]'] { font-size: calc(7.5px * var(--student-text-scale)) !important; }
+.student-theme [class~='text-[8px]'] { font-size: calc(8px * var(--student-text-scale)) !important; }
+.student-theme [class~='text-[8.5px]'] { font-size: calc(8.5px * var(--student-text-scale)) !important; }
+.student-theme [class~='text-[9px]'] { font-size: calc(9px * var(--student-text-scale)) !important; }
+.student-theme [class~='text-[9.5px]'] { font-size: calc(9.5px * var(--student-text-scale)) !important; }
+.student-theme [class~='text-[10px]'] { font-size: calc(10px * var(--student-text-scale)) !important; }
+.student-theme [class~='text-[10.5px]'] { font-size: calc(10.5px * var(--student-text-scale)) !important; }
+.student-theme [class~='text-[11px]'] { font-size: calc(11px * var(--student-text-scale)) !important; }
+.student-theme [class~='text-[11.5px]'] { font-size: calc(11.5px * var(--student-text-scale)) !important; }
+.student-theme [class~='text-[12px]'] { font-size: calc(12px * var(--student-text-scale)) !important; }
+.student-theme [class~='text-[12.5px]'] { font-size: calc(12.5px * var(--student-text-scale)) !important; }
+.student-theme [class~='text-[13px]'] { font-size: calc(13px * var(--student-text-scale)) !important; }
+.student-theme [class~='text-[13.5px]'] { font-size: calc(13.5px * var(--student-text-scale)) !important; }
+.student-theme [class~='text-[14px]'] { font-size: calc(14px * var(--student-text-scale)) !important; }
+.student-theme [class~='text-[14.5px]'] { font-size: calc(14.5px * var(--student-text-scale)) !important; }
+.student-theme [class~='text-[15px]'] { font-size: calc(15px * var(--student-text-scale)) !important; }
+.student-theme [class~='text-[16px]'] { font-size: calc(16px * var(--student-text-scale)) !important; }
+.student-theme [class~='text-[17px]'] { font-size: calc(17px * var(--student-text-scale)) !important; }
+.student-theme [class~='text-[18px]'] { font-size: calc(18px * var(--student-text-scale)) !important; }
+.student-theme [class~='text-[19px]'] { font-size: calc(19px * var(--student-text-scale)) !important; }
+.student-theme [class~='text-[20px]'] { font-size: calc(20px * var(--student-text-scale)) !important; }
+.student-theme [class~='text-[21px]'] { font-size: calc(21px * var(--student-text-scale)) !important; }
+.student-theme [class~='text-[22px]'] { font-size: calc(22px * var(--student-text-scale)) !important; }
+.student-theme [class~='text-[24px]'] { font-size: calc(24px * var(--student-text-scale)) !important; }
+.student-theme [class~='text-[26px]'] { font-size: calc(26px * var(--student-text-scale)) !important; }
+.student-theme [class~='text-[28px]'] { font-size: calc(28px * var(--student-text-scale)) !important; }
+.student-theme [class~='text-[30px]'] { font-size: calc(30px * var(--student-text-scale)) !important; }
+.student-theme [class~='text-[32px]'] { font-size: calc(32px * var(--student-text-scale)) !important; }
+.student-theme [class~='text-[34px]'] { font-size: calc(34px * var(--student-text-scale)) !important; }
+.student-theme [class~='text-[40px]'] { font-size: calc(40px * var(--student-text-scale)) !important; }
+.student-theme [class~='text-[52px]'] { font-size: calc(52px * var(--student-text-scale)) !important; }
+.student-theme [class~='text-[76px]'] { font-size: calc(76px * var(--student-text-scale)) !important; }
+.student-theme [class~='text-[88px]'] { font-size: calc(88px * var(--student-text-scale)) !important; }
+.student-theme [class~='text-xs'] { font-size: calc(12px * var(--student-text-scale)) !important; }
+.student-theme [class~='text-sm'] { font-size: calc(14px * var(--student-text-scale)) !important; }
+.student-theme [class~='text-lg'] { font-size: calc(18px * var(--student-text-scale)) !important; }
+.student-theme [class~='text-xl'] { font-size: calc(20px * var(--student-text-scale)) !important; }
+
+@media (min-width: 640px) {
+  .student-theme [class~='sm:text-[13px]'] { font-size: calc(13px * var(--student-text-scale)) !important; }
+  .student-theme [class~='sm:text-[20px]'] { font-size: calc(20px * var(--student-text-scale)) !important; }
+  .student-theme [class~='sm:text-[28px]'] { font-size: calc(28px * var(--student-text-scale)) !important; }
+  .student-theme [class~='sm:text-[30px]'] { font-size: calc(30px * var(--student-text-scale)) !important; }
+  .student-theme [class~='sm:text-[34px]'] { font-size: calc(34px * var(--student-text-scale)) !important; }
+  .student-theme [class~='sm:text-[36px]'] { font-size: calc(36px * var(--student-text-scale)) !important; }
+  .student-theme [class~='sm:text-[38px]'] { font-size: calc(38px * var(--student-text-scale)) !important; }
+  .student-theme [class~='sm:text-[46px]'] { font-size: calc(46px * var(--student-text-scale)) !important; }
+}
+@media (min-width: 1024px) {
+  .student-theme [class~='lg:text-[38px]'] { font-size: calc(38px * var(--student-text-scale)) !important; }
+}
+@media (min-width: 1280px) {
+  .student-theme [class~='xl:text-[66px]'] { font-size: calc(66px * var(--student-text-scale)) !important; }
+}

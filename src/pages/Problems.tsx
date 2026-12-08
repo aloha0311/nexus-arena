@@ -427,10 +427,6 @@ export function Problems() {
         </div>
       </Panel>
 
-      <div className="mt-3 flex flex-wrap items-center gap-2 text-[10px] text-faint">
-        <Badge tone="neutral">演示判题</Badge>
-        <span>提交结果由前端模拟器生成；接入真实 OJ 后替换 <code className="font-mono text-muted">simulateJudge()</code>。</span>
-      </div>
     </div>
   )
 }

@@ -4,14 +4,12 @@ import {
   ArrowRight,
   ArrowUpRight,
   CalendarClock,
-  CheckCircle2,
   Clock3,
   Compass,
   History,
   Plus,
   RotateCcw,
   Search,
-  Shield,
   SlidersHorizontal,
   Swords,
   Trophy,
@@ -26,7 +24,6 @@ import {
   fmtNum,
   fmtTime,
   registrationStateOf,
-  relTime,
 } from '../lib/utils'
 import type { Contest, ContestType, Difficulty } from '../lib/types'
 import { PageHeader, Panel, EmptyState } from '../components/ui/Panel'
@@ -484,11 +481,6 @@ export function Contests() {
         </div>
       )}
 
-      <div className="flex flex-wrap items-center gap-3 text-[11px] text-faint">
-        <span className="inline-flex items-center gap-1"><CheckCircle2 className="h-3.5 w-3.5 text-green" /> 状态同时以文字标注</span>
-        <span className="inline-flex items-center gap-1"><Shield className="h-3.5 w-3.5" /> 演示数据 · 报名仅保存在当前会话</span>
-        <span className="inline-flex items-center gap-1"><CalendarClock className="h-3.5 w-3.5" /> 最近更新 {relTime(Date.now())}</span>
-      </div>
     </div>
   )
 }

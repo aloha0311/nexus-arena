@@ -343,7 +343,7 @@ export function ContestDetail() {
           {isTeam && (
             <Panel className="p-4 sm:p-5">
               <SectionH title="我的队伍" icon={<Users className="h-3.5 w-3.5" />} action={<Button size="sm" variant="ghost" onClick={() => navigate('/my-teams')}>管理队伍</Button>} />
-              {myTeams.length === 0 ? <div className="flex items-center justify-between gap-3 rounded-lg border border-dashed border-line-strong px-3 py-3"><span className="text-[11px] text-faint">尚未创建或加入队伍，团队赛需由队长提交报名。</span><Button size="sm" variant="secondary" onClick={() => navigate('/my-teams')}>去组队</Button></div> : <div className="space-y-2">{myTeams.map((team) => <div key={team.id} className="flex items-center gap-2 rounded-lg border border-line bg-ghost px-3 py-2"><Crown className="h-3.5 w-3.5 text-amber" /><span className="text-[12px] text-ink">{team.name}</span><span className="text-[10px] text-faint">{team.members.length}/{contest.teamMax ?? contest.teamSize ?? 3} 人</span>{team.members.length < (contest.teamMin ?? contest.teamSize ?? 1) && <span className="ml-auto text-[10px] text-amber">还差 {(contest.teamMin ?? contest.teamSize ?? 1) - team.members.length} 人</span>}</div>)}</div>}
+              {myTeams.length === 0 ? <div className="flex items-center justify-between gap-3 rounded-lg border border-dashed border-line-strong px-3 py-3"><span className="text-[11px] text-faint">尚未创建或加入队伍，团队赛需由队长提交报名。</span><Button size="sm" variant="secondary" onClick={() => navigate(`/my-teams?contest=${contest.id}`)}>去组队</Button></div> : <div className="space-y-2">{myTeams.map((team) => <div key={team.id} className="flex items-center gap-2 rounded-lg border border-line bg-ghost px-3 py-2"><Crown className="h-3.5 w-3.5 text-amber" /><span className="text-[12px] text-ink">{team.name}</span><span className="text-[10px] text-faint">{team.members.length}/{contest.teamMax ?? contest.teamSize ?? 3} 人</span>{team.members.length < (contest.teamMin ?? contest.teamSize ?? 1) && <span className="ml-auto text-[10px] text-amber">还差 {(contest.teamMin ?? contest.teamSize ?? 1) - team.members.length} 人</span>}</div>)}</div>}
             </Panel>
           )}
 
@@ -790,7 +790,7 @@ export function ContestDetail() {
                 </select>
               </Field>
             ) : (
-              <div className="rounded-xl border border-dashed border-line-strong bg-ghost p-3 text-[11px] leading-5 text-muted">本场为团队赛，每队 {teamMin}–{teamMax} 人。你还没有加入本场比赛的队伍。<Button size="sm" variant="secondary" className="mt-2 w-full" onClick={() => navigate('/my-teams?view=mine')}>去组队</Button></div>
+              <div className="rounded-xl border border-dashed border-line-strong bg-ghost p-3 text-[11px] leading-5 text-muted">本场为团队赛，每队 {teamMin}–{teamMax} 人。你还没有加入本场比赛的队伍。<Button size="sm" variant="secondary" className="mt-2 w-full" onClick={() => navigate(`/my-teams?contest=${contest.id}`)}>去组队</Button></div>
             )
           )}
           {isTeam && selectedTeam && <div className="rounded-lg border border-line bg-ghost px-3 py-2 text-[11px] text-muted">队伍成员：{selectedTeam.members.map((member) => member.name).join('、')} · {selectedTeam.members.length}/{teamMax} 人</div>}

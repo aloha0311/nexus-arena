@@ -42,6 +42,10 @@ import { AbilityRadar, RankTrend } from '../components/charts/Charts'
 import { Sparkline } from '../components/ui/Sparkline'
 
 type RankTab = 'global' | 'schools' | 'teams' | 'contests'
+
+// 排行榜展示用学校样例；不改动教师端和个人档案复用的基础选手数据。
+const rankPlayers = players.map((player) => player.id === 'p1' ? { ...player, school: '网安大学' } : player.id === 'p2' ? { ...player, school: '华中科技大学' } : player)
+const rankSchools = schools.map((school) => school.id === 's1' ? { ...school, name: '网安大学', short: 'WAD' } : school.id === 's2' ? { ...school, name: '华中科技大学', short: 'HUST', region: '湖北' } : school.id === 's8' ? { ...school, name: '清华大学', short: 'THU', region: '北京' } : school)
 type RankingPeriod = 'total' | 'daily' | 'weekly' | 'monthly'
 
 // 日增分尚无后端字段；演示数据只用于展示日榜交互。
@@ -85,7 +89,7 @@ export function Rankings() {
   const metricLabel = period === 'daily' ? '今日增分' : period === 'weekly' ? '本周增分' : period === 'monthly' ? '本月增分' : 'Rating'
 
   const sortedPlayers = useMemo(() => {
-    const list = [...players]
+    const list = [...rankPlayers]
     return list.sort((a, b) =>
       (period === 'total' ? b.rating - a.rating : gainForPeriod(b, period) - gainForPeriod(a, period)) || b.rating - a.rating,
     )
@@ -102,7 +106,7 @@ export function Rankings() {
 
   const filteredSchools = useMemo(() => {
     const q = query.trim().toLowerCase()
-    return schools.filter((s) => !q || `${s.name} ${s.short} ${s.region}`.toLowerCase().includes(q))
+    return rankSchools.filter((s) => !q || `${s.name} ${s.short} ${s.region}`.toLowerCase().includes(q))
   }, [query])
 
   const filteredTeams = useMemo(() => {
@@ -117,7 +121,7 @@ export function Rankings() {
   const pagedPlayers = filteredPlayers.slice((safeRankPage - 1) * RANK_PAGE_SIZE, safeRankPage * RANK_PAGE_SIZE)
 
   const playerPodium = sortedPlayers.slice(0, 3)
-  const schoolPodium = [...schools].sort((a, b) => b.avgRating - a.avgRating).slice(0, 3)
+  const schoolPodium = [...rankSchools].sort((a, b) => b.avgRating - a.avgRating).slice(0, 3)
   const teamPodium = [...teams].sort((a, b) => b.rating - a.rating).slice(0, 3)
   const playerMetricValue = (p: Player) => period === 'total' ? p.rating : gainOf(p)
   const tableMetricLabel = period === 'total' ? '本周增分' : metricLabel
