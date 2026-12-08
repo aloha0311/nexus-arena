@@ -1,0 +1,864 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8" />
+<title>NEXUS 竞赛平台 · 管理端 / 教师端业务流程图</title>
+<script src="https://cdn.jsdelivr.net/npm/mermaid@11.4.1/dist/mermaid.min.js"></script>
+<script>
+  // 离线兜底：CDN 不可用时使用仓库内副本 docs/vendor/mermaid-11.4.1.min.js
+  if (!window.mermaid) {
+    document.write('<script src="vendor/mermaid-11.4.1.min.js"><\/script>')
+  }
+</script>
+<style>
+  :root{
+    --ink:#0F172A; --muted:#5B6478; --faint:#8A93A5;
+    --line:#E4E9F2; --bg:#F6F8FC; --surface:#FFFFFF;
+    --brand:#2563EB; --brand-soft:#EEF3FF;
+    --cyan:#0891B2; --green:#16A34A; --amber:#D97706; --rose:#E11D48;
+  }
+  *{box-sizing:border-box}
+  html,body{margin:0;padding:0}
+  body{
+    background:var(--bg); color:var(--ink);
+    font-family:"PingFang SC","Microsoft YaHei","Noto Sans SC",-apple-system,"Segoe UI",sans-serif;
+    font-size:14px; line-height:1.7;
+    -webkit-font-smoothing:antialiased;
+  }
+  .page{max-width:1120px;margin:0 auto;padding:40px 36px 72px}
+  header.hero{
+    background:linear-gradient(135deg,#0B1220 0%,#12204A 55%,#1E3A8A 100%);
+    color:#fff;border-radius:18px;padding:34px 34px 30px;position:relative;overflow:hidden;
+  }
+  header.hero::after{
+    content:"";position:absolute;inset:0;
+    background:
+      radial-gradient(60% 60% at 88% 10%,rgba(56,189,248,.22),transparent 60%),
+      radial-gradient(50% 50% at 10% 100%,rgba(99,102,241,.28),transparent 60%);
+  }
+  header.hero > *{position:relative}
+  .eyebrow{font-size:10.5px;letter-spacing:.28em;text-transform:uppercase;color:#93C5FD;font-family:ui-monospace,Consolas,monospace}
+  h1{margin:10px 0 6px;font-size:30px;line-height:1.25;letter-spacing:-.02em}
+  .sub{color:#C7D2E5;font-size:13px;max-width:760px}
+  .meta{margin-top:18px;display:flex;flex-wrap:wrap;gap:8px}
+  .chip{border:1px solid rgba(255,255,255,.18);background:rgba(255,255,255,.06);border-radius:999px;padding:4px 11px;font-size:11px;color:#DCE6F7}
+  .chip b{color:#fff;font-weight:600}
+
+  .legend{display:flex;flex-wrap:wrap;gap:8px;margin:18px 0 0}
+  .legend span{display:inline-flex;align-items:center;gap:6px;background:#fff;border:1px solid var(--line);border-radius:8px;padding:5px 10px;font-size:11.5px;color:var(--muted)}
+  .dot{width:9px;height:9px;border-radius:3px;display:inline-block}
+
+  section{background:var(--surface);border:1px solid var(--line);border-radius:16px;padding:22px 24px 18px;margin-top:22px;page-break-inside:avoid}
+  section > h2{margin:0 0 2px;font-size:17px;letter-spacing:-.01em}
+  section > .num{font-family:ui-monospace,Consolas,monospace;font-size:10.5px;letter-spacing:.2em;color:var(--brand);text-transform:uppercase}
+  section > p.lead{margin:6px 0 14px;color:var(--muted);font-size:12.5px}
+  .diagram{background:#FCFDFF;border:1px solid var(--line);border-radius:12px;padding:14px 8px;overflow:auto}
+  .diagram .mermaid{display:flex;justify-content:center;min-height:40px}
+  .diagram-row{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:12px}
+  .diagram-row .diagram{margin-top:0}
+  @media (max-width:860px){.diagram-row{grid-template-columns:1fr}}
+  .card-mini{background:#FBFCFE;border:1px solid var(--line);border-radius:10px;padding:12px 14px}
+  .card-mini h4{margin:0 0 6px;font-size:11.5px;letter-spacing:.04em;color:var(--brand);font-family:ui-monospace,Consolas,monospace}
+  .card-mini ul{margin:0;padding-left:16px}
+  .card-mini li{font-size:11.5px;line-height:1.8;color:#3C4658}
+  .card-mini code{background:#EDF2FB;border-radius:4px;padding:0 4px;font-family:ui-monospace,Consolas,monospace;font-size:10.5px;color:#1E3A8A}
+
+  .panel-map{font-size:12px}
+  .pm-head{display:flex;flex-wrap:wrap;align-items:center;gap:10px;padding:10px 12px;border:1px solid #D6E2F5;border-radius:10px;background:#EFF4FF}
+  .pm-route{font-family:ui-monospace,Consolas,monospace;font-size:11px;color:#1E3A8A;font-weight:600}
+  .pm-note{color:#46557A;font-size:11.5px}
+  .pm-gate{margin-top:8px;padding:9px 12px;border:1px solid #F2D2AE;border-radius:10px;background:#FFF8ED;color:#7C2D12;font-size:11.5px;line-height:1.8}
+  .pm-gate b{font-weight:600}
+  .pm-gate code{background:#FBE9D4;border-radius:4px;padding:0 5px;font-family:ui-monospace,Consolas,monospace;font-size:10.5px}
+  .pm-grid{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;margin-top:10px}
+  .pm-card{border:1px solid #CFE4EF;border-radius:10px;background:#F7FCFE;padding:10px 11px}
+  .pm-title{display:flex;flex-direction:column;gap:2px;font-size:12px;font-weight:600;color:#0E7490;margin-bottom:6px}
+  .pm-title span{font-family:ui-monospace,Consolas,monospace;font-size:9.5px;color:#7A93A4;font-weight:400}
+  .pm-card ul{margin:0;padding-left:15px}
+  .pm-card li{font-size:11px;line-height:1.75;color:#3C4658}
+  .pm-card li.act{color:#15803D}
+  .pm-card li.warn{color:#B45309}
+  .pm-card code{font-family:ui-monospace,Consolas,monospace;font-size:9.5px;background:#E9F4F9;border-radius:3px;padding:0 3px}
+  @media (max-width:920px){.pm-grid{grid-template-columns:repeat(2,1fr)}}
+  .rules{margin:14px 0 0;padding:12px 14px;background:#F8FAFF;border:1px solid #E3EBFA;border-radius:10px}
+  .rules h3{margin:0 0 6px;font-size:11.5px;letter-spacing:.06em;color:var(--brand)}
+  .rules ol,.rules ul{margin:0;padding-left:18px}
+  .rules li{font-size:12px;color:#3C4658;line-height:1.75}
+  .rules code{background:#EDF2FB;border-radius:4px;padding:1px 5px;font-size:11px;font-family:ui-monospace,Consolas,monospace;color:#1E3A8A}
+
+  table{width:100%;border-collapse:collapse;margin-top:12px;font-size:12px}
+  th,td{border-bottom:1px solid var(--line);padding:8px 10px;text-align:left;vertical-align:top}
+  th{background:#F8FAFF;color:#3C4658;font-weight:600;font-size:11.5px}
+  td code{background:#F1F5FD;border-radius:4px;padding:1px 5px;font-family:ui-monospace,Consolas,monospace;font-size:11px}
+  .tag{display:inline-block;border-radius:5px;padding:0 6px;font-size:10.5px;line-height:1.7;border:1px solid}
+  .t-super{color:#1D4ED8;border-color:#BFD3FA;background:#EFF4FF}
+  .t-teacher{color:#0E7490;border-color:#BBE5F0;background:#F0FAFD}
+  .t-both{color:#15803D;border-color:#BBE7C9;background:#F0FBF3}
+  .t-none{color:#B45309;border-color:#F5D9B0;background:#FFF8ED}
+
+  footer{margin-top:26px;color:var(--faint);font-size:11px;text-align:center;line-height:1.9}
+
+  @media print{
+    body{background:#fff}
+    .page{max-width:none;padding:0 10mm}
+    header.hero{background:#0B1220 !important;-webkit-print-color-adjust:exact;print-color-adjust:exact}
+    section{break-inside:avoid;border-radius:10px}
+    .diagram{overflow:visible}
+  }
+</style>
+</head>
+<body>
+<div class="page">
+
+  <header class="hero">
+    <div class="eyebrow">NEXUS Arena · Admin / Teacher Workflow</div>
+    <h1>管理端 / 教师端业务流程图</h1>
+    <p class="sub">按 <code style="color:#93C5FD">nexus-arena</code> 现有前端实现绘制：管理端登录准入、权限与资源范围、工作台待办、赛事全生命周期、报名审核、比赛控制、题目生产与判题异常闭环。图中每一处分支均对应 <code style="color:#93C5FD">src/pages/admin/*</code>、<code style="color:#93C5FD">src/lib/store.tsx</code>、<code style="color:#93C5FD">src/lib/teacher.ts</code> 中的实际判定，而非需求文档的理想流程。</p>
+    <div class="meta">
+      <span class="chip">代码基线 <b>fix/admin-business-loops</b></span>
+      <span class="chip">需求依据 <b>管理端教师端功能清单 v1.2</b></span>
+      <span class="chip">一期范围 <b>OJ · ICPC / IOI</b></span>
+      <span class="chip">CTF <b>仅预留只读</b></span>
+    </div>
+  </header>
+
+  <div class="legend">
+    <span><i class="dot" style="background:#BFD3FA"></i>超级管理员起点</span>
+    <span><i class="dot" style="background:#BBE5F0"></i>教师 / 授权范围</span>
+    <span><i class="dot" style="background:#BBE7C9"></i>系统动作 / 成功终态</span>
+    <span><i class="dot" style="background:#FBD5B5"></i>权限校验 / 拦截</span>
+    <span><i class="dot" style="background:#E2E8F0"></i>选手端联动</span>
+  </div>
+
+  <!-- 00 -->
+  <section>
+    <div class="num">00 · 全景</div>
+    <h2>管理端业务全景图</h2>
+    <p class="lead">四个一级模块的真实关系：授权决定能力，能力决定待办，赛事与题目两条资源线在“赛事配置”处汇合，异常处理只挂在工作台与赛事控制上，不单独成模块。</p>
+    <div class="diagram">
+      <pre class="mermaid">
+flowchart TD
+  classDef su fill:#EFF4FF,stroke:#2563EB,color:#1E3A8A
+  classDef te fill:#F0FAFD,stroke:#0891B2,color:#0E7490
+  classDef sy fill:#F0FBF3,stroke:#16A34A,color:#14532D
+  classDef wa fill:#FFF8ED,stroke:#D97706,color:#7C2D12
+  classDef st fill:#F4F6FA,stroke:#94A3B8,color:#334155
+
+  LOG["登录 /login<br/>管理员演示 t1 · 教师演示 t2"]:::st
+  GATE{"RequireAdmin<br/>role = admin ?"}:::wa
+  SHELL["AdminShell 管理工作台<br/>菜单按 can 过滤"]:::st
+  LOG --> GATE
+  GATE -- 否 --> DENY["提示需要教师端权限"]:::wa
+  GATE -- 是 --> SHELL
+
+  subgraph AUTH["① 权限管理 /admin/access"]
+    AU1["选择教师"]:::su --> AU2["勾选功能权限"]:::su --> AU3["按需选择赛事范围"]:::su --> AU4["确认授权 / 撤销授权"]:::su
+  end
+
+  subgraph WORK["② 工作台 /admin"]
+    W1["我的待办"]:::st
+    W2["我的赛事"]:::st
+    W3["我的题目"]:::st
+  end
+
+  subgraph CONTEST["③ 赛事管理 /admin/contests"]
+    K1["赛事列表 · 按状态筛选"]:::te
+    K2["四步创建向导 / 编辑"]:::te
+    K3["赛事详情：基本信息"]:::te
+    K4["赛事详情：报名管理"]:::te
+    K5["赛事详情：比赛控制"]:::te
+    K6["赛事详情：成绩"]:::te
+  end
+
+  subgraph PROB["④ 题目管理 /admin/problems"]
+    P1["题目列表 · 状态筛选"]:::te
+    P2["手动创建 / 批量导入"]:::te
+    P3["审核 · 发布 / 退回 / 下架"]:::te
+    P4["学生端可见性"]:::te
+  end
+
+  subgraph JUDGE["⑤ 判题服务 /admin/judge"]
+    J1["节点心跳检测"]:::wa
+    J2["定位受影响赛事"]:::wa
+    J3["紧急暂停"]:::wa
+  end
+
+  STU["选手端：报名 / 参赛 / 接收通知"]:::st
+
+  SHELL --> AUTH
+  SHELL --> WORK
+  SHELL --> CONTEST
+  SHELL --> PROB
+  SHELL --> JUDGE
+
+  AU4 -.授权生效.-> WORK
+  AU4 -.授权生效.-> CONTEST
+  AU4 -.授权生效.-> PROB
+
+  W1 --> K4
+  W1 --> P3
+  W1 --> J1
+  K2 --> K3
+  K3 --> K4
+  K3 --> K5
+  K5 --> K6
+
+  P2 --> P3
+  P3 --> P1
+  P1 -- 仅已发布 --> K2
+  P3 -- 发布后进入题库 --> STU
+
+  K2 -- 发布赛事 --> STU
+  K4 -- 审核结果通知 --> STU
+  K5 -- 开始 / 暂停 / 恢复 / 结束 --> STU
+  J3 -- 紧急暂停 + 通知 --> STU
+  STU -- 报名记录回流 --> K4
+      </pre>
+    </div>
+    <div class="rules">
+      <h3>读图要点</h3>
+      <ul>
+        <li>权限管理只由超管操作，但它的结果（<code>Grant</code>）是另外三个模块 <code>can()</code> 判定的唯一依据。</li>
+        <li>题目只有 <code>published</code> 状态才会出现在赛事向导的可选题池中；赛事发布后选手端立即可见。</li>
+        <li>判题服务不在导航分组里，入口固定在侧栏底部，异常时才升级为红色提示。</li>
+      </ul>
+    </div>
+  </section>
+
+  <!-- 01 -->
+  <section>
+    <div class="num">01 · 准入</div>
+    <h2>登录、身份判定与菜单裁剪</h2>
+    <p class="lead">教师账号与学生账号相互独立；演示环境用三个入口模拟不同身份，真实环境需由后端返回 <code>role</code> 与服务端权限。</p>
+    <div class="diagram">
+      <pre class="mermaid">
+flowchart TD
+  classDef st fill:#F4F6FA,stroke:#94A3B8,color:#334155
+  classDef wa fill:#FFF8ED,stroke:#D97706,color:#7C2D12
+  classDef sy fill:#F0FBF3,stroke:#16A34A,color:#14532D
+  classDef su fill:#EFF4FF,stroke:#2563EB,color:#1E3A8A
+
+  A["访问 /admin 或 /admin/*"]:::st --> B{"已登录？"}:::wa
+  B -- 否 --> C["跳转 /login?redirect=原路径"]:::wa
+  C --> D["登录页三个演示入口"]:::st
+  D --> D1["选手演示<br/>role=player"]:::st
+  D --> D2["管理员演示<br/>t1 · super"]:::su
+  D --> D3["普通教师演示<br/>t2 · teacher"]:::st
+  D --> D4["邮箱含 admin 的密码登录<br/>role=admin"]:::st
+  D1 --> E
+  D2 --> E
+  D3 --> E
+  D4 --> E
+  B -- 是 --> E{"RequireAdmin<br/>role === admin ?"}:::wa
+  E -- 否 --> F["拦截页：需要教师端权限<br/>① 切换教师演示账号 ② 返回选手工作台"]:::wa
+  E -- 是 --> G["AdminShell 渲染"]:::sy
+
+  G --> H["侧栏菜单过滤"]:::st
+  H --> H1["工作台 /admin"]:::st
+  H --> H2["赛事管理 /admin/contests"]:::st
+  H --> H3["题目管理 /admin/problems"]:::st
+  H --> H4["权限管理 /admin/access<br/>仅 can('access.manage')"]:::su
+  H --> H5["侧栏底部：判题服务<br/>显示 正常 / N 个异常"]:::st
+
+  G --> I["页面内二级校验<br/>每个操作按钮再次 can(权限, 赛事)"]:::wa
+  I --> J["无权限：按钮不渲染 / disabled<br/>列表条目标注「只读」"]:::wa
+      </pre>
+    </div>
+    <div class="rules">
+      <h3>规则</h3>
+      <ol>
+        <li>菜单与按钮隐藏只是展示层裁剪；当前原型中 <code>store.tsx</code> 的动作函数（审核、暂停、结束、授权等）<b>不再二次校验</b> <code>can()</code>，只有 <code>grantPermissions</code> 校验了「超管专属权限」与「不能改自己」。接后端时必须把 <code>can()</code> 下移到服务端，否则前端判定不构成安全边界。</li>
+        <li><code>RequireAdmin</code> 只判断 <code>role</code>，不判断具体权限；具体权限分散在各页面渲染条件中。</li>
+        <li>登录态仅存内存，刷新即退出；演示账号共享同一份前端状态。</li>
+      </ol>
+    </div>
+  </section>
+
+  <!-- 02 -->
+  <section>
+    <div class="num">02 · 权限模型</div>
+    <h2>功能权限 + 资源范围</h2>
+    <p class="lead">一期不建角色继承：<code>Grant = permissions[] + contestIds[]</code>。超管短路返回 true；普通教师命中任一未撤销授权即通过。</p>
+    <div class="diagram">
+      <pre class="mermaid">
+flowchart TD
+  classDef st fill:#F4F6FA,stroke:#94A3B8,color:#334155
+  classDef su fill:#EFF4FF,stroke:#2563EB,color:#1E3A8A
+  classDef te fill:#F0FAFD,stroke:#0891B2,color:#0E7490
+  classDef wa fill:#FFF8ED,stroke:#D97706,color:#7C2D12
+  classDef sy fill:#F0FBF3,stroke:#16A34A,color:#14532D
+
+  Q["can(permission, { contestId })"]:::st --> R{"teacher.role === super ?"}:::wa
+  R -- 是 --> OK["直接放行（全平台）"]:::sy
+  R -- 否 --> G["取该教师未撤销的 Grant 列表"]:::te
+  G --> G1{"任一 Grant 含该 permission？"}:::wa
+  G1 -- 否 --> NO["拒绝"]:::wa
+  G1 -- 是 --> G2{"调用方指定了 contestId？"}:::wa
+  G2 -- 否 --> OK2["放行（仅校验功能权限）"]:::sy
+  G2 -- 是 --> G3{"该 Grant 的 contestIds 包含此赛事？"}:::wa
+  G3 -- 是 --> OK2
+  G3 -- 否 --> NO
+      </pre>
+    </div>
+    <div class="diagram-row">
+      <div class="card-mini">
+        <h4>visibleContestsFor(teacherId)</h4>
+        <ul>
+          <li><b>超级管理员：</b>返回全部赛事</li>
+          <li><b>普通教师：</b><code>createdBy === 自己</code> 或任一有效授权 <code>contestIds</code> 命中</li>
+        </ul>
+      </div>
+      <div class="card-mini">
+        <h4>permissionScope 映射</h4>
+        <ul>
+          <li><code>none</code>：赛事创建与编辑、题目创建与编辑、题目审核与发布、权限管理</li>
+          <li><code>contest</code>：题目配置、报名审核、比赛控制、公告管理、成绩查看</li>
+        </ul>
+      </div>
+    </div>
+    <table>
+      <thead><tr><th style="width:22%">权限 key</th><th style="width:30%">业务含义</th><th style="width:14%">范围</th><th>控制点</th></tr></thead>
+      <tbody>
+        <tr><td><code>contest.create</code></td><td>创建赛事、修改基本配置</td><td><span class="tag t-none">无</span></td><td>创建赛事按钮、编辑配置按钮；<b>仅超管可授予</b></td></tr>
+        <tr><td><code>contest.problems</code></td><td>为赛事增删调序题目</td><td><span class="tag t-both">赛事</span></td><td>赛事详情题目区</td></tr>
+        <tr><td><code>contest.review</code></td><td>审核个人 / 队伍报名</td><td><span class="tag t-both">赛事</span></td><td>报名管理单条 / 批量通过</td></tr>
+        <tr><td><code>contest.control</code></td><td>开始 / 暂停 / 恢复 / 结束 / 紧急暂停</td><td><span class="tag t-both">赛事</span></td><td>比赛控制面板、判题服务紧急暂停</td></tr>
+        <tr><td><code>contest.announce</code></td><td>发布赛事公告</td><td><span class="tag t-both">赛事</span></td><td>赛事详情「发布公告」</td></tr>
+        <tr><td><code>contest.results</code></td><td>查看 / 导出成绩</td><td><span class="tag t-both">赛事</span></td><td>成绩页导出按钮</td></tr>
+        <tr><td><code>problem.edit</code></td><td>创建、修改、批量导入题目</td><td><span class="tag t-none">无</span></td><td>创建题目、编辑题目</td></tr>
+        <tr><td><code>problem.review</code></td><td>审核、发布、下架题目</td><td><span class="tag t-none">无</span></td><td>待审核列表、审核抽屉</td></tr>
+        <tr><td><code>access.manage</code></td><td>授权 / 撤销</td><td><span class="tag t-none">无</span></td><td>权限管理模块；<b>仅超管可授予</b></td></tr>
+      </tbody>
+    </table>
+    <div class="rules">
+      <h3>规则</h3>
+      <ol>
+        <li>创建者天然拥有资源：创建赛事 → <code>createdBy</code> 命中即可管理该赛事；题目编辑按钮也按 <code>createdBy === teacher.id</code> 判定（超管跳过判定）。</li>
+        <li>新授权覆盖旧授权：同一教师再次授权时，其原有未撤销 Grant 全部写入 <code>revokedAt</code>，保证「当前授权」与生效权限一致。</li>
+        <li>普通教师无法进入授权界面（缺少 <code>access.manage</code> 时整个模块只显示提示）；即使被授予 <code>access.manage</code>，也不能授予超管专属权限，也不能修改自己的授权。</li>
+        <li>撤销后 <code>can()</code> 立即返回 false，历史授权记录保留在「授权记录」中。</li>
+      </ol>
+    </div>
+  </section>
+
+  <!-- 03 -->
+  <section>
+    <div class="num">03 · 授权</div>
+    <h2>超级管理员授权流程</h2>
+    <p class="lead">唯一需要超管身份的模块。<code>/admin/access</code> 不传资源范围时只授予功能权限，涉及赛事管理类权限时强制选择赛事。</p>
+    <div class="diagram">
+      <pre class="mermaid">
+flowchart TD
+  classDef su fill:#EFF4FF,stroke:#2563EB,color:#1E3A8A
+  classDef st fill:#F4F6FA,stroke:#94A3B8,color:#334155
+  classDef wa fill:#FFF8ED,stroke:#D97706,color:#7C2D12
+  classDef sy fill:#F0FBF3,stroke:#16A34A,color:#14532D
+
+  A["进入 /admin/access"]:::su --> B{"can('access.manage') ?"}:::wa
+  B -- 否 --> B1["仅显示提示面板：模块对当前身份隐藏"]:::wa
+  B -- 是 --> C["左栏教师列表<br/>搜索姓名 / handle / 学校<br/>标记 已分配 / 未分配"]:::su
+
+  C --> D["选择教师 → 清空本次勾选"]:::su
+  D --> E["勾选功能权限"]:::su
+  E --> E1["赛事权限 6 项"]:::st
+  E --> E2["平台治理 1 项"]:::st
+  E --> E3["题目与题库 2 项"]:::st
+
+  E1 --> F{"所选含需赛事范围的权限？"}:::wa
+  F -- 是 --> G["展开赛事范围选择器<br/>搜索 + 多选"]:::su
+  F -- 否 --> G1["不需要资源范围"]:::st
+  G --> H{"permissions 非空<br/>且 需范围时 contestIds 非空？"}:::wa
+  G1 --> H
+  H -- 否 --> H1["确认授权按钮 disabled"]:::wa
+  H -- 是 --> I["确认授权"]:::su
+
+  I --> J["生成 Grant"]:::sy
+  J --> J1["该教师原有未撤销 Grant → revokedAt"]:::st
+  J --> J2["写操作日志：授予权限 · N 项"]:::st
+  J --> J3["Toast：授权已生效"]:::sy
+
+  K["当前授权列表"]:::st --> K1["按批次展示权限 + 赛事名 + 授权人 / 时间"]:::st
+  K1 --> K2["撤销 → 二次确认弹窗"]:::wa
+  K2 --> K3["revokeGrant：写 revokedAt<br/>后端立即禁止对应操作"]:::wa
+  K3 --> K4["移入「授权记录」：已撤销"]:::st
+      </pre>
+    </div>
+    <div class="rules">
+      <h3>规则</h3>
+      <ol>
+        <li>超级管理员自身不需要被授权，也不出现在可授权教师列表中（列表只筛 <code>role === 'teacher'</code>）。</li>
+        <li>授权无有效期、无审批流，撤销即一次性动作。</li>
+        <li>所有授权 / 撤销写入操作日志，按业务详情查看，不设独立日志中心。</li>
+      </ol>
+    </div>
+  </section>
+
+  <!-- 04 -->
+  <section>
+    <div class="num">04 · 工作台</div>
+    <h2>登录后的第一屏：待办 → 处理 → 待办更新</h2>
+    <p class="lead">工作台不做统计大屏，只回答三个问题：我要处理什么、我负责哪些赛事、我负责哪些题目。每张待办卡直接跳到能处理它的页面。</p>
+    <div class="diagram">
+      <pre class="mermaid">
+flowchart TD
+  classDef st fill:#F4F6FA,stroke:#94A3B8,color:#334155
+  classDef wa fill:#FFF8ED,stroke:#D97706,color:#7C2D12
+  classDef sy fill:#F0FBF3,stroke:#16A34A,color:#14532D
+  classDef te fill:#F0FAFD,stroke:#0891B2,color:#0E7490
+
+  A["登录 → /admin"]:::st --> B["读取 teacher + grants + contests + adminRegistrations"]:::st
+  B --> C["计算可见赛事：visibleContestsFor(teacher.id)<br/>排除 CTF"]:::te
+
+  C --> D{"can('contest.review') ?"}:::wa
+  D -- 是 --> D1["待审核报名数<br/>= 我的赛事内 status 待审核"]:::wa
+  D1 --> D2{"数量 > 0 ?"}:::wa
+  D2 -- 是 --> D3["跳 /admin/contests/:id?panel=registrations"]:::sy
+  D2 -- 否 --> D4["跳 /admin/contests"]:::st
+  D -- 否 --> D5["不展示该待办卡"]:::st
+
+  C --> E{"can('problem.review') ?"}:::wa
+  E -- 是 --> E1["待审核题目数 = status review"]:::wa
+  E1 --> E2["跳 /admin/problems?status=review"]:::sy
+  E -- 否 --> E3["不展示该待办卡"]:::st
+
+  C --> F{"存在离线判题节点<br/>且 有 live 赛事<br/>且 can('contest.control', 该赛事)"}:::wa
+  F -- 是 --> F1["建议暂停比赛卡"]:::wa
+  F1 --> F2["跳 /admin/judge"]:::sy
+  F -- 否 --> F3["不展示"]:::st
+
+  C --> G["异常横幅：节点心跳中断 → 查看判题服务"]:::wa
+  C --> H["我的赛事：状态 / 赛制 / 题数 / 报名窗口<br/>我的权限标签 或「只读」"]:::te
+  C --> I["我的题目：仅 can(problem.edit) 或 can(problem.review)<br/>否则空态"]:::te
+  C --> J["页头快捷：创建题目 problem.edit<br/>创建赛事 contest.create"]:::te
+
+  D3 --> K["处理完成 → 记录状态变化<br/>返回工作台重新计算计数"]:::sy
+  E2 --> K
+  F2 --> K
+      </pre>
+    </div>
+    <div class="rules">
+      <h3>规则</h3>
+      <ol>
+        <li>待办不是数据库表，而是每次渲染时由 <code>status === '待审核' / 'review'</code> 实时聚合，处理完自动减一。</li>
+        <li>「我的题目」口径是“拥有题目权限即看全部题目”，不是按 <code>createdBy</code> 过滤；只有编辑按钮按创建者判定。</li>
+        <li>工作台不展示注册人数、趋势图、节点 CPU 等非必要信息。</li>
+      </ol>
+    </div>
+  </section>
+
+  <!-- 05 -->
+  <section>
+    <div class="num">05 · 赛事创建</div>
+    <h2>四步创建向导与发布</h2>
+    <p class="lead">草稿与发布共用同一份表单，区别只在 <code>saveContest(contest, { publish })</code>。发布前必须通过前三步的全部校验。</p>
+    <div class="diagram">
+      <pre class="mermaid">
+flowchart TD
+  classDef te fill:#F0FAFD,stroke:#0891B2,color:#0E7490
+  classDef wa fill:#FFF8ED,stroke:#D97706,color:#7C2D12
+  classDef sy fill:#F0FBF3,stroke:#16A34A,color:#14532D
+  classDef st fill:#F4F6FA,stroke:#94A3B8,color:#334155
+
+  A["赛事管理 → 创建赛事 或 详情 → 编辑配置"]:::te --> B["Step1 基本信息"]:::st
+  B --> B1["赛事名称 / 副标题 / 主办组织 / 难度 / 简介"]:::st
+  B1 --> B2{"名称与主办非空？"}:::wa
+  B2 -- 否 --> B3["标红提示，停留在本步"]:::wa
+  B2 -- 是 --> C["Step2 时间与报名"]:::st
+
+  C --> C1["报名开始 / 报名截止 / 比赛开始 / 时长 / 人数上限"]:::st
+  C --> C2["个人报名 / 队伍报名 / 每队人数区间"]:::st
+  C2 --> C3{"报名截止 ≤ 比赛开始<br/>时长 > 0<br/>至少一种报名方式<br/>队伍最少 ≤ 最多"}:::wa
+  C3 -- 否 --> C4["逐项报错"]:::wa
+  C3 -- 是 --> D["Step3 比赛配置"]:::st
+
+  D --> D1["赛制 ICPC 或 IOI（二选一）"]:::st
+  D --> D2["可选题目池 = 已发布题目"]:::st
+  D --> D3["勾选题目 + 上下移调序"]:::st
+  D --> D4["ICPC：罚时 / IOI：每题总分"]:::st
+  D3 --> D5{"至少 1 题<br/>IOI 每题总分 > 0？"}:::wa
+  D5 -- 否 --> D6["报错，不能进入确认"]:::wa
+  D5 -- 是 --> E["Step4 确认发布"]:::st
+
+  E --> E1["汇总：名称 / 赛制 / 时间 / 报名方式 / 题数 / 题目清单"]:::st
+  E1 --> F{"提交方式"}:::wa
+  F -- 保存为草稿 --> G["saveContest publish=false<br/>published=false → 赛事状态 草稿"]:::st
+  F -- 发布赛事 --> H["saveContest publish=true<br/>选手端竞赛中心立即可见"]:::sy
+
+  G --> G1["赛事列表「草稿」分组<br/>操作：发布 / 删除草稿"]:::st
+  G1 -- 发布 --> H
+  G1 -- 删除 --> G2["删除草稿（不可恢复）"]:::wa
+  H --> I["状态按时间自动推进：待开始 → 进行中 → 已结束"]:::sy
+      </pre>
+    </div>
+    <div class="rules">
+      <h3>规则</h3>
+      <ol>
+        <li>缺省值即“可直接发布”：报名开始默认前一天 0 点，报名截止默认赛前 1 小时，时长 3 小时，容量 300。</li>
+        <li>创建者自动获得该赛事的常规管理权限（<code>createdBy = teacher.id</code>）。</li>
+        <li>草稿可编辑、可删除；已发布赛事只能改配置，不能回到草稿，也不能直接删除。</li>
+        <li>赛事列表对无权限赛事仍可见，但整行标注「其他赛事 · 只读」，只能进入详情查看。</li>
+      </ol>
+    </div>
+  </section>
+
+  <!-- 06 -->
+  <section>
+    <div class="num">06 · 赛事详情</div>
+    <h2>四区域结构与操作入口</h2>
+    <p class="lead">一期把报名、公告、成绩、操作记录全部收拢进赛事详情，通过 <code>?panel=</code> 切换，不再设独立一级模块。</p>
+    <div class="diagram" style="padding:14px 14px">
+      <div class="panel-map">
+        <div class="pm-head">
+          <span class="pm-route">/admin/contests/:id</span>
+          <span class="pm-note">顶部：状态 · 赛制 · 报名窗口 · 发布公告 / 编辑配置</span>
+        </div>
+        <div class="pm-gate">
+          <b>前置判定</b> <code>mine = visibleContestsFor(teacher.id).includes(contest)</code>
+          <span>→ 否：只读视图，全部操作按钮不渲染；是：可进入以下四个区域。</span>
+        </div>
+        <div class="pm-grid">
+          <div class="pm-card">
+            <div class="pm-title">A 基本信息<span>panel=config</span></div>
+            <ul>
+              <li>赛事信息 / 报名规则 / 赛制 / 人数</li>
+              <li>赛事题目 + 学生可见状态</li>
+              <li>公告列表 + 操作记录</li>
+              <li class="act">发布公告 · <code>contest.announce</code></li>
+              <li class="act">编辑配置 · <code>contest.create</code></li>
+            </ul>
+          </div>
+          <div class="pm-card">
+            <div class="pm-title">B 报名管理<span>panel=registrations</span></div>
+            <ul>
+              <li>筛选 报名类型 / 审核状态</li>
+              <li class="act">单条 通过 / 拒绝 · <code>contest.review</code></li>
+              <li class="act">批量通过 · 仅当前类型待审核</li>
+              <li>报名详情：资料快照 + 审核人</li>
+            </ul>
+          </div>
+          <div class="pm-card">
+            <div class="pm-title">C 比赛控制<span>panel=control</span></div>
+            <ul>
+              <li>状态卡：计划开始 / 结束 / 剩余</li>
+              <li class="act">提前开始 / 暂停 / 恢复 / 结束 · <code>contest.control</code></li>
+              <li class="warn">紧急暂停 · 判题异常时</li>
+              <li>比赛控制操作记录</li>
+            </ul>
+          </div>
+          <div class="pm-card">
+            <div class="pm-title">D 成绩<span>panel=results</span></div>
+            <ul>
+              <li>由已通过报名生成榜单</li>
+              <li>ICPC：通过数 + 罚时</li>
+              <li>IOI：每题得分 + 总分</li>
+              <li class="act">导出 CSV · <code>contest.results</code></li>
+            </ul>
+          </div>
+        </div>
+      </div>
+    </div>
+    </div>
+    <div class="rules">
+      <h3>规则</h3>
+      <ol>
+        <li>区域切换用查询参数而非路由，便于从工作台 / 赛事列表的图标直接深链到对应区域。</li>
+        <li>成绩榜基于 <code>buildResults</code> 由已通过报名生成，是演示数据；真实成绩必须来自判题服务结算。</li>
+        <li>CTF 赛事详情可达，但不提供任何比赛 / 判题操作。</li>
+      </ol>
+    </div>
+  </section>
+
+  <!-- 07 -->
+  <section>
+    <div class="num">07 · 报名审核</div>
+    <h2>个人 / 队伍报名审批闭环</h2>
+    <p class="lead">审核动作分单条与批量。通过会占用名额并锁定队伍名单；拒绝必须写理由并回执给申请人。已处理记录不可重复审批。</p>
+    <div class="diagram">
+      <pre class="mermaid">
+flowchart TD
+  classDef st fill:#F4F6FA,stroke:#94A3B8,color:#334155
+  classDef te fill:#F0FAFD,stroke:#0891B2,color:#0E7490
+  classDef wa fill:#FFF8ED,stroke:#D97706,color:#7C2D12
+  classDef sy fill:#F0FBF3,stroke:#16A34A,color:#14532D
+
+  S["选手端提交报名"]:::st --> M{"赛事 registrationMode"}:::wa
+  M -- manual --> P["报名记录：待审核"]:::wa
+  M -- auto --> AP["报名记录：已通过<br/>名额 +1"]:::sy
+
+  P --> F["赛事详情 → 报名管理<br/>默认筛选「待审核」"]:::te
+  F --> F1["按 个人 / 队伍 筛选，按状态筛选"]:::te
+  F1 --> F2{"选择审核方式"}:::wa
+
+  F2 -- 单条通过 --> V1{"赛事容量已满？"}:::wa
+  V1 -- 是 --> X1["拦截：名额已满<br/>提示先扩容或拒绝部分报名"]:::wa
+  V1 -- 否 --> O1["状态 → 已通过<br/>participantCount +1<br/>队伍 → 成员名单锁定"]:::sy
+  O1 --> N1["通知申请人：报名已通过，已获参赛资格"]:::sy
+
+  F2 -- 单条拒绝 --> V2{"填写拒绝理由？"}:::wa
+  V2 -- 否 --> X2["拦截：拒绝必须填写理由"]:::wa
+  V2 -- 是 --> O2["状态 → 已拒绝 + 理由<br/>不改变参赛人数"]:::wa
+  O2 --> N2["通知申请人：报名被驳回 + 原因"]:::sy
+
+  F2 -- 批量通过 --> B1["只取当前赛事 + 当前筛选类型中 待审核 的记录"]:::te
+  B1 --> B2["按赛事容量逐个截断<br/>超出部分保持待审核"]:::wa
+  B2 --> B3["逐条置为已通过 + 通知 + 名额累加"]:::sy
+  B3 --> B4{"有记录被截断？"}:::wa
+  B4 -- 是 --> B5["Toast：已通过 N 条，M 条超出名额"]:::wa
+  B4 -- 否 --> B6["Toast：已通过 N 条"]:::sy
+
+  O1 --> L["写操作日志 + 赛事操作记录"]:::st
+  O2 --> L
+  B3 --> L
+
+  O2 --> RE["选手端：报名截止前可修改资料重新申请<br/>历史审核记录保留"]:::st
+  RE --> P
+
+  subgraph STATUS["报名状态流转"]
+    ST1["待审核"]:::wa --> ST2["已通过"]:::sy
+    ST1 --> ST3["已拒绝"]:::wa
+    ST1 --> ST4["已撤回（Student 主动撤回）"]:::st
+  end
+      </pre>
+    </div>
+    <div class="rules">
+      <h3>规则</h3>
+      <ol>
+        <li>队伍以整队为单位审批：一条记录对应整支队伍，通过后队伍名单 <code>locked</code>，学生端无法再改成员。</li>
+        <li>同一学生若已有待审核 / 已通过记录，不能重复提交；被拒绝或撤回后才能重新申请。</li>
+        <li>批量通过只处理“当前赛事 + 当前报名类型”的待审核记录，符合需求清单第 3.2.5 条。</li>
+        <li>每次审核都写三处痕迹：报名记录、赛事操作记录、参赛人站内通知。</li>
+      </ol>
+    </div>
+  </section>
+
+  <!-- 08 -->
+  <section>
+    <div class="num">08 · 比赛控制</div>
+    <h2>赛事状态机与暂停 / 恢复</h2>
+    <p class="lead">暂停冻结剩余时间，恢复时把暂停时长顺延到结束时间；提前开始按实际开始时间重算剩余。定时开始由时间推进，不需要管理员操作。</p>
+    <div class="diagram">
+      <pre class="mermaid">
+stateDiagram-v2
+  direction LR
+  state "草稿" as draft
+  state "待开始" as upcoming
+  state "进行中" as live
+  state "已暂停" as paused
+  state "已结束" as ended
+
+  [*] --> draft: 创建（保存为草稿）
+  draft --> upcoming: 发布赛事
+  draft --> [*]: 删除草稿
+
+  upcoming --> live: 到达计划开始时间（自动）
+  upcoming --> live: 提前开始（二次确认 · 重算剩余时间）
+
+  live --> paused: 暂停（必填原因 · 二次确认）
+  live --> paused: 紧急暂停（判题异常 · 服务端执行）
+  paused --> live: 恢复比赛（冻结时间顺延到 endAt）
+
+  live --> ended: 结束比赛（二次确认）
+  paused --> ended: 结束比赛
+
+  ended --> [*]
+
+  note right of paused
+    停止接受新提交
+    已接收的判题任务继续完成
+    选手端显示暂停弹窗
+    记录暂停时间与操作人
+  end note
+      </pre>
+    </div>
+    <div class="diagram" style="margin-top:12px">
+      <pre class="mermaid">
+flowchart TD
+  classDef wa fill:#FFF8ED,stroke:#D97706,color:#7C2D12
+  classDef sy fill:#F0FBF3,stroke:#16A34A,color:#14532D
+  classDef st fill:#F4F6FA,stroke:#94A3B8,color:#334155
+  classDef te fill:#F0FAFD,stroke:#0891B2,color:#0E7490
+
+  A["比赛控制面板"]:::te --> B{"当前赛事状态"}:::wa
+  B -- 草稿 --> B1["发布赛事"]:::sy
+  B -- 待开始 --> B2["提前开始<br/>校验：未结束"]:::sy
+  B2 --> B3["二次确认 → startAt=now-1s<br/>endAt=now+原剩余（最少 10 分钟）"]:::sy
+  B -- 进行中 --> B4["暂停比赛 或 结束比赛"]:::wa
+  B4 --> B5["暂停：填原因<br/>pausedAt=now<br/>pausedRemainingMs=endAt-now"]:::wa
+  B5 --> B6["通知选手：暂停原因 + 倒计时冻结"]:::sy
+  B -- 已暂停 --> B7["恢复比赛 或 结束比赛"]:::sy
+  B7 --> B8["paused=false<br/>startAt += 暂停时长<br/>endAt = now + 冻结剩余"]:::sy
+  B8 --> B9["通知选手：比赛已恢复"]:::sy
+  B -- 已结束 --> B10["只读：最终排行榜已生成"]:::st
+
+  E["结束比赛"]:::wa --> E1["停止接收提交"]:::st
+  E1 --> E2["已通过报名 → 已完赛"]:::st
+  E2 --> E3["生成最终排行榜"]:::sy
+  E3 --> E4["通知参赛选手 + 记录结算条数"]:::sy
+      </pre>
+    </div>
+    <div class="rules">
+      <h3>规则</h3>
+      <ol>
+        <li>暂停时间不计入比赛时间：恢复时 <code>startAt</code> 与 <code>endAt</code> 同时顺延（<code>store.tsx · setContestPaused</code>）。</li>
+        <li>只有 <code>live</code> 可暂停，只有 <code>paused</code> 可恢复；已结束不可再开始 / 暂停。</li>
+        <li>暂停与恢复都写操作日志与赛事操作记录，并推送站内通知。</li>
+        <li>需求中的“排行榜冻结”是一期未实现的独立能力，当前只有比赛暂停，没有榜单冻结。</li>
+      </ol>
+    </div>
+  </section>
+
+  <!-- 09 -->
+  <section>
+    <div class="num">09 · 题目</div>
+    <h2>题目生产、审核与发布</h2>
+    <p class="lead">手动创建与批量导入最终汇入同一状态机：草稿 → 待审核 → 已发布 → 已下架，退回则回到草稿并保留原因。</p>
+    <div class="diagram">
+      <pre class="mermaid">
+flowchart TD
+  classDef st fill:#F4F6FA,stroke:#94A3B8,color:#334155
+  classDef te fill:#F0FAFD,stroke:#0891B2,color:#0E7490
+  classDef wa fill:#FFF8ED,stroke:#D97706,color:#7C2D12
+  classDef sy fill:#F0FBF3,stroke:#16A34A,color:#14532D
+
+  A1["手动创建题目<br/>problem.edit"]:::te --> A1a["三页：基本信息 / 题面内容 / 判题数据"]:::st
+  A1a --> A1b["IOI 用：题目总分 + 子任务分值 + 测试点范围"]:::st
+
+  A2["批量导入<br/>problem.edit"]:::te --> A2a["上传 Excel + ZIP"]:::st
+  A2a --> A2b["解析 → 校验结构 → 检查题号重复 → 预览"]:::wa
+  A2b --> A2c{"逐行校验"}:::wa
+  A2c -- 通过 --> A2d["将导入"]:::sy
+  A2c -- 失败 --> A2e["跳过并显示原因"]:::wa
+  A2d --> A2f["确认导入：仅导入通过行"]:::sy
+  A2f --> RV["状态 = 待审核（不允许直接发布）"]:::wa
+
+  A1a --> S1{"保存方式"}:::wa
+  S1 -- 保存草稿 --> D["草稿"]:::st
+  S1 -- 提交审核 --> S2{"名称 / 描述 / 样例齐全？"}:::wa
+  S2 -- 否 --> S3["定位到缺失字段并报错"]:::wa
+  S2 -- 是 --> RV
+
+  D --> RV
+  RV --> R{"审核（problem.review）"}:::wa
+  R -- 审核通过并发布 --> P["已发布 · version + 1<br/>记录审核人"]:::sy
+  R -- 退回修改 --> D2["回到草稿<br/>保留 reviewNote 并在列表展示"]:::wa
+  D2 --> A1a
+
+  P --> V["学生端可见性开关<br/>仅已发布可切换"]:::te
+  P --> C["赛事向导可选题池"]:::te
+  P --> U["下架 → 已下架<br/>已发布赛事引用的版本不受影响"]:::wa
+  U --> P2{"重新提交审核？"}:::wa
+  P2 -- 是 --> RV
+  P2 -- 否 --> U
+      </pre>
+    </div>
+    <div class="rules">
+      <h3>规则</h3>
+      <ol>
+        <li>题目编号由系统分配；导入时题号冲突整批拦截提示，需修改 Excel 后重导。</li>
+        <li>编辑已发布题目不会立即产生新版本；再次「提交审核 → 审核通过并发布」时 <code>version + 1</code>。赛事引用的是发布时固定的版本。</li>
+        <li>「学生可见」是发布后的二级开关，未发布题目永远不出现在选手端题库。</li>
+        <li>需求清单中的「题库管理（赛事题库 / 训练题库）」在当前代码中未实现为独立实体，选题直接发生在赛事向导内。</li>
+      </ol>
+    </div>
+  </section>
+
+  <!-- 10 -->
+  <section>
+    <div class="num">10 · 异常</div>
+    <h2>判题异常 → 紧急暂停 → 恢复闭环</h2>
+    <p class="lead">一期只做基础服务状态与紧急暂停：节点心跳、异常定位、受影响赛事、一键紧急暂停，不做 CPU / 内存图表与自动诊断。</p>
+    <div class="diagram">
+      <pre class="mermaid">
+flowchart TD
+  classDef st fill:#F4F6FA,stroke:#94A3B8,color:#334155
+  classDef te fill:#F0FAFD,stroke:#0891B2,color:#0E7490
+  classDef wa fill:#FFF8ED,stroke:#D97706,color:#7C2D12
+  classDef sy fill:#F0FBF3,stroke:#16A34A,color:#14532D
+
+  A["/admin/judge 判题服务"]:::te --> B["节点卡片：在线 / 异常 + 最后心跳"]:::st
+  B --> C{"检查服务状态<br/>checkJudgeService"}:::wa
+  C --> C1{"在线节点 心跳距今 > 60s ?"}:::wa
+  C1 -- 是 --> C2["标记异常：心跳超时<br/>Toast 提示异常节点"]:::wa
+  C1 -- 否 --> C3["全部正常"]:::sy
+
+  C2 --> D["受影响赛事列表<br/>live + paused 的 OJ 赛事"]:::te
+  D --> D1["标注「受影响」"]:::wa
+  D1 --> E{"can('contest.control', 该赛事)<br/>且 我在该赛事可见范围内？"}:::wa
+  E -- 否 --> E1["不渲染紧急暂停按钮<br/>提示无权限"]:::wa
+  E -- 是 --> F["紧急暂停：填写原因"]:::wa
+  F --> G["二次确认 → setContestPaused emergency=true"]:::wa
+  G --> G1["服务端执行：停提交 · 冻结剩余时间<br/>选手端暂停弹窗 + 通知"]:::sy
+  G1 --> G2["操作记录：紧急暂停 · 原因 · 操作人"]:::st
+
+  G2 --> H["等待修复：节点卡片显示 HEARTBEAT LOST"]:::wa
+  H --> I{"服务恢复"}:::wa
+  I --> I1["点击「服务已恢复」→ restoreJudgeNode<br/>节点重新上线"]:::sy
+  I1 --> J["「等待恢复的赛事」列表"]:::te
+  J --> J1["跳赛事详情 → 恢复比赛"]:::sy
+  J1 --> J2["解除冻结 · 重新开放提交 · 通知选手"]:::sy
+      </pre>
+    </div>
+    <div class="rules">
+      <h3>规则</h3>
+      <ol>
+        <li>紧急暂停与普通暂停共用同一状态机，区别是 <code>emergencyPaused</code> 标记与默认原因。</li>
+        <li>紧急暂停必须作用于「进行中」赛事；已暂停赛事只显示“等待服务恢复”。</li>
+        <li>服务恢复后必须由管理员显式确认恢复比赛，不会自动解除暂停。</li>
+      </ol>
+    </div>
+  </section>
+
+  <!-- 11 -->
+  <section>
+    <div class="num">11 · 对照</div>
+    <h2>代码实现与功能清单的差异</h2>
+    <p class="lead">以下差异会直接影响流程图与验收口径，接入后端前需要统一。</p>
+    <table>
+      <thead><tr><th style="width:26%">功能清单 v1.2 条款</th><th style="width:38%">当前实现</th><th>影响</th></tr></thead>
+      <tbody>
+        <tr><td>3.3.4 题库管理（赛事题库 / 训练题库）</td><td>无题库实体与页面；<code>permissionScope</code> 只有 <code>none</code> / <code>contest</code>，没有题库范围</td><td>授权模型缺一类资源；题目直接由赛事向导勾选</td></tr>
+        <tr><td>3.2.1 赛事列表“查看有权限管理的赛事”</td><td>列表返回全部赛事，无权限行标注「只读」</td><td>与“只展示有权限数据”的原则冲突，需确认是否可看他人赛事</td></tr>
+        <tr><td>3.2.5 报名状态「已撤销」</td><td>实现为「已撤回」，且由学生端触发</td><td>状态枚举命名需统一</td></tr>
+        <tr><td>3.2.6 排行榜冻结</td><td>未实现，只有比赛暂停</td><td>暂停与榜单冻结仍是同一件事</td></tr>
+        <tr><td>3.2.8 成绩查看</td><td><code>buildResults</code> 由已通过报名伪随机生成</td><td>演示数据，不能作为验收依据</td></tr>
+        <tr><td>3.3.3 审核规则 5「无审核权限需他人审核」</td><td>仅校验 <code>can('problem.review')</code>，未校验创建者 ≠ 审核者</td><td>一期允许自审，与清单第 4 条一致，但与第 5 条存在张力</td></tr>
+        <tr><td>3.2.2 已发布赛事不可随意改配置</td><td>已发布仍可经「编辑配置」修改时间、题目、赛制</td><td>比赛进行中修改题目会破坏版本保护，需后端加锁</td></tr>
+        <tr><td>4.1 紧急暂停须服务端执行</td><td>原型中仅为前端状态变更</td><td>上线前必须迁移为服务端指令</td></tr>
+        <tr><td>1.3 权限必须由后端验证，不能只依赖前端隐藏按钮</td><td>页面按 <code>can()</code> 隐藏按钮，但 store 中的动作函数未再校验权限</td><td>当前为纯前端演示；接后端时权限判定必须整体下移到服务端</td></tr>
+      </tbody>
+    </table>
+  </section>
+
+  <footer>
+    NEXUS 竞赛平台 · 管理端 / 教师端业务流程图 &nbsp;|&nbsp; 依据 <code>src/pages/admin/*</code>、<code>src/lib/store.tsx</code>、<code>src/lib/teacher.ts</code>、<code>src/components/auth/Guards.tsx</code> 绘制<br/>
+    演示原型：登录、权限与判题结果均为前端模拟，不能作为正式权限或比赛结果使用。
+  </footer>
+</div>
+
+<script>
+  mermaid.initialize({
+    startOnLoad: true,
+    theme: 'base',
+    securityLevel: 'loose',
+    themeVariables: {
+      fontFamily: '"PingFang SC","Microsoft YaHei","Noto Sans SC",sans-serif',
+      fontSize: '12.5px',
+      primaryColor: '#F4F7FE',
+      primaryBorderColor: '#C9D6EE',
+      primaryTextColor: '#1E293B',
+      lineColor: '#8FA3C4',
+      secondaryColor: '#EFF4FF',
+      tertiaryColor: '#FFFFFF',
+      clusterBkg: '#FBFCFE',
+      clusterBorder: '#DCE5F3',
+      edgeLabelBackground: '#FFFFFF',
+      noteBkgColor: '#FFF8ED',
+      noteBorderColor: '#F0C48A',
+      noteTextColor: '#7C2D12'
+    },
+    flowchart: { curve: 'basis', padding: 14, nodeSpacing: 38, rankSpacing: 42, htmlLabels: true },
+    stateDiagram: { padding: 14 }
+  })
+</script>
+</body>
+</html>
