@@ -338,8 +338,32 @@ export interface CompetitionTeam {
   leaderId: string
   inviteCode: string
   createdAt: number
+  /** 公有队伍可在组队广场展示；私有队伍仅可通过邀请码加入。 */
+  visibility?: 'public' | 'private'
+  /** 由队长填写，可留空。 */
+  guidanceTeacher?: string
+  recruitNote?: string
   members: CompetitionTeamMember[]
   status?: 'recruiting' | 'ready' | 'submitted' | 'locked'
+}
+
+export type TeamApplicationStatus = 'pending' | 'approved' | 'rejected'
+
+/** 组队广场的入队申请。邀请码加入不经过队长审核。 */
+export interface TeamApplication {
+  id: string
+  teamId: string
+  contestId: string
+  applicantId: string
+  name: string
+  handle: string
+  school: string
+  contact: string
+  expertise: string
+  message: string
+  status: TeamApplicationStatus
+  createdAt: number
+  reviewedAt?: number
 }
 
 export interface AppNotification {

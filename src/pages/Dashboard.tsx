@@ -30,7 +30,7 @@ import {
   tierOf,
 } from '../lib/utils'
 import { currentUserStats, dailyProblem, players, userAbility, weeklyActivity } from '../lib/data'
-import { planProgress, trainingPlans } from '../lib/training'
+import { planById, planProgress } from '../lib/training'
 import { Panel, Progress } from '../components/ui/Panel'
 import { Badge, ContestStatusBadge, DifficultyBadge, VerdictBadge } from '../components/ui/Badge'
 import { Button } from '../components/ui/Button'
@@ -70,7 +70,7 @@ function PanelHead({
 }
 
 export function Dashboard() {
-  const { user, role, contests, problems, submissions, solved, isSolved, isRegistered, registrationOf, registrations, notifications } = useApp()
+  const { user, role, contests, problems, submissions, solved, learningPlanKey, isSolved, isRegistered, registrationOf, registrations, notifications } = useApp()
   const navigate = useNavigate()
   const tierInfo = tierOf(user.rating)
   const liveContest = contests.find((c) => contestStatusOf(c) === 'live')
@@ -86,7 +86,7 @@ export function Dashboard() {
     .slice(0, 4)
   const topPlayers = players.slice(0, 5)
   const todayPct = Math.round((currentUserStats.todaySolved / currentUserStats.todayGoal) * 100)
-  const graphPlan = trainingPlans[0]
+  const graphPlan = planById(learningPlanKey)
   const graphProgress = planProgress(graphPlan, solved)
   const continueTask = graphProgress.next ?? graphPlan.tasks[graphPlan.tasks.length - 1]
   const continueProblem = problems.find((p) => p.id === continueTask.problemId)
@@ -105,7 +105,7 @@ export function Dashboard() {
     ? { label: '进入星轨杯赛场', to: `/contests/${registeredLive.id}/arena`, icon: Play }
     : urgentSoon && registeredUpcoming
       ? { label: '查看赛前准备事项', to: `/contests/${registeredUpcoming.id}`, icon: Clock3 }
-      : { label: '继续图论训练 · 课程表', to: `/problems/${continueTask.problemId}?from=training&plan=graph`, icon: BookOpen }
+      : learningPlanKey ? { label: `继续${graphPlan.short}`, to: `/problems/${continueTask.problemId}?from=training&plan=${graphPlan.key}`, icon: BookOpen } : { label: '选择学习计划', to: '/training', icon: BookOpen }
 
   return (
     <div className="space-y-5">
@@ -148,8 +148,8 @@ export function Dashboard() {
             <div className="relative overflow-hidden rounded-xl border border-brand/25 bg-card/80 p-4 shadow-[0_8px_20px_-18px_rgba(0,0,0,0.45)]">
               <div className="absolute inset-x-0 top-0 h-0.5 bg-brand/70" />
               <div className="flex items-center justify-between gap-3"><div className="flex items-center gap-2 text-[11px] font-semibold text-brand-300"><span className="flex h-7 w-7 items-center justify-center rounded-lg bg-brand/10"><BookOpen className="h-3.5 w-3.5" /></span> 学习计划</div><Link to="/training" className="text-[10px] text-brand-300 transition hover:text-ink">查看全部 →</Link></div>
-              <div className="mt-3 flex flex-col gap-3 sm:flex-row sm:items-end sm:justify-between"><div className="min-w-0"><div className="text-[16px] font-semibold text-ink">{continueProblem?.title ?? continueTask.title}</div><div className="mt-1.5 flex flex-wrap gap-x-3 gap-y-1 text-[10.5px] text-faint"><span>预计 {continueTask.minutes} 分钟</span><span>本周 {graphProgress.completed}/{graphProgress.total} 个任务</span><span>图论 68</span></div></div><Button size="sm" variant="primary" onClick={() => navigate('/problems/' + continueTask.problemId + '?from=training&plan=graph')}>继续学习</Button></div>
-              <div className="mt-4"><Progress value={graphProgress.percent} height="h-1.5" /></div>
+              <div className="mt-3 flex flex-col gap-3 sm:flex-row sm:items-end sm:justify-between"><div className="min-w-0"><div className="text-[16px] font-semibold text-ink">{learningPlanKey ? continueProblem?.title ?? continueTask.title : '选择适合自己的学习路线'}</div><div className="mt-1.5 flex flex-wrap gap-x-3 gap-y-1 text-[10.5px] text-faint">{learningPlanKey ? <><span>预计 {continueTask.minutes} 分钟</span><span>已完成 {graphProgress.completed}/{graphProgress.total} 个任务</span></> : <span>从基础入门或专项训练开始</span>}</div></div><Button size="sm" variant="primary" onClick={() => navigate(learningPlanKey ? `/problems/${continueTask.problemId}?from=training&plan=${graphPlan.key}` : '/training')}>{learningPlanKey ? '继续学习' : '选择计划'}</Button></div>
+              {learningPlanKey && <div className="mt-4"><Progress value={graphProgress.percent} height="h-1.5" /></div>}
             </div>
             <div className="relative overflow-hidden rounded-xl border border-cyan/25 bg-card/80 p-4 shadow-[0_8px_20px_-18px_rgba(0,0,0,0.45)]">
               <div className="absolute inset-x-0 top-0 h-0.5 bg-cyan/70" />
@@ -173,7 +173,7 @@ export function Dashboard() {
           {[
             { label: '我的待办', value: unreadNotifications + pendingRegistrations.length, sub: '审核与比赛提醒', icon: Clock3, tone: 'text-amber', to: '/messages' },
             { label: '已报名赛事', value: approvedRegistrations.length + pendingRegistrations.length, sub: `${pendingRegistrations.length} 场待审核`, icon: Trophy, tone: 'text-brand-300', to: '/my-registrations' },
-            { label: '本周训练', value: `${graphProgress.completed} / ${graphProgress.total}`, sub: '图论计划任务', icon: GraduationCap, tone: 'text-cyan', to: '/training' },
+            { label: '学习计划', value: learningPlanKey ? `${graphProgress.completed} / ${graphProgress.total}` : '未选择', sub: learningPlanKey ? graphPlan.short : '选择第一条路线', icon: GraduationCap, tone: 'text-cyan', to: '/training' },
             { label: '近 7 天通过', value: recentSolved, sub: '提交 AC 记录', icon: CheckCircle2, tone: 'text-green', to: '/profile' },
           ].map((item, i) => (
             <button key={item.label} onClick={() => navigate(item.to)} className={cn('flex items-center gap-3 px-5 py-3.5 text-left transition hover:bg-ghost-strong', i > 0 && 'border-l border-line', i >= 2 && 'max-sm:border-t')}>
@@ -417,7 +417,7 @@ export function Dashboard() {
           <Panel className="overflow-hidden">
             <div className="flex items-center justify-between border-b border-line px-4 py-3">
               <div>
-                <div className="mono-label">GROWTH / WEEK 03</div>
+                <div className="mono-label">学习计划</div>
                 <div className="mt-1 text-[13px] font-semibold text-ink">成长计划</div>
               </div>
               <Link to="/training" className="text-[10px] text-faint transition hover:text-ink">管理 →</Link>
@@ -425,14 +425,14 @@ export function Dashboard() {
             <div className="p-4">
               <div className="flex items-center justify-between">
                 <div>
-                  <div className="text-[12px] font-medium text-ink">图论突破 · 第 3 周</div>
-                  <div className="mt-1 text-[9px] text-faint">最短路 · 生成树 · 拓扑排序</div>
+                  <div className="text-[12px] font-medium text-ink">{learningPlanKey ? graphPlan.title : '还没有选择计划'}</div>
+                  <div className="mt-1 text-[9px] text-faint">{learningPlanKey ? graphPlan.subtitle : '前往学习计划选择一条路线'}</div>
                 </div>
-                <span className="font-mono text-[12px] text-brand-300">{graphProgress.percent}%</span>
+                {learningPlanKey && <span className="font-mono text-[12px] text-brand-300">{graphProgress.percent}%</span>}
               </div>
-              <Progress value={graphProgress.percent} className="mt-3" height="h-1.5" />
+              {learningPlanKey && <Progress value={graphProgress.percent} className="mt-3" height="h-1.5" />}
               <div className="mt-3 space-y-1">
-                {graphPlan.tasks.map((task) => {
+                {learningPlanKey ? graphPlan.tasks.map((task) => {
                   const done = solved.includes(task.problemId)
                   return (
                     <div key={task.title} className="flex items-center gap-2 px-1 py-1 text-[10px]">
@@ -441,7 +441,7 @@ export function Dashboard() {
                       <span className="ml-auto font-mono text-[8.5px] text-faint">{done ? '完成' : `${task.minutes} 分钟`}</span>
                     </div>
                   )
-                })}
+                }) : <Link to="/training" className="text-[11px] text-brand-300">去选择学习路线 →</Link>}
               </div>
 
             </div>

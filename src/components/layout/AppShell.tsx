@@ -5,12 +5,14 @@ import { Sidebar } from './Sidebar'
 import { Topbar } from './Topbar'
 import { CommandPalette } from './CommandPalette'
 import { ToastHost } from '../ui/Toast'
+import { useApp } from '../../lib/store'
 
 export function AppShell() {
   // 学生端固定白蓝主题：由 store 统一根据路由补丁 <html data-theme>。
   const [navOpen, setNavOpen] = useState(false)
   const [commandOpen, setCommandOpen] = useState(false)
   const location = useLocation()
+  const { studentScale, studentReducedMotion } = useApp()
 
   useEffect(() => {
     window.scrollTo({ top: 0, behavior: 'auto' })
@@ -29,7 +31,7 @@ export function AppShell() {
   }, [])
 
   return (
-    <div className="student-theme app-bg app-quiet min-h-screen bg-bg text-ink">
+    <div className="student-theme app-bg app-quiet min-h-screen bg-bg text-ink" data-reduced-motion={studentReducedMotion} data-text-scale={studentScale}>
       <a
         href="#main-content"
         className="sr-only focus:not-sr-only focus:fixed focus:left-4 focus:top-4 focus:z-[300] focus:rounded-lg focus:border focus:border-brand/40 focus:bg-surface focus:px-4 focus:py-2 focus:text-sm focus:text-ink focus:shadow-xl"
@@ -42,9 +44,9 @@ export function AppShell() {
         <main id="main-content" tabIndex={-1} className="mx-auto w-full max-w-[1480px] px-4 py-6 outline-none sm:px-6 lg:px-8 lg:py-8">
           <motion.div
             key={location.pathname}
-            initial={{ opacity: 0, y: 10 }}
+            initial={studentReducedMotion ? false : { opacity: 0, y: 10 }}
             animate={{ opacity: 1, y: 0 }}
-            transition={{ duration: 0.4, ease: [0.22, 1, 0.36, 1] }}
+            transition={{ duration: studentReducedMotion ? 0 : 0.4, ease: [0.22, 1, 0.36, 1] }}
           >
             <Outlet />
           </motion.div>

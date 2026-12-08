@@ -23,6 +23,7 @@ import { cn, fmtNum, relTime, tierOf } from '../../lib/utils'
 import { Avatar } from '../ui/Avatar'
 import { Kbd } from '../ui/Badge'
 import { ThemeToggle } from '../brand/ThemeToggle'
+import { Modal } from '../ui/Overlay'
 
 const titleMap: { match: (path: string) => boolean; title: string }[] = [
   { match: (p) => p === '/dashboard', title: '首页' },
@@ -77,11 +78,12 @@ export function Topbar({
   onOpenNav: () => void
   onOpenCommand: () => void
 }) {
-  const { user, role, authed, logout, notifications, markAllNotificationsRead, markNotificationRead, resetDemoData } = useApp()
+  const { user, role, authed, logout, notifications, markAllNotificationsRead, markNotificationRead, resetDemoData, studentScale, setStudentScale, studentReducedMotion, setStudentReducedMotion } = useApp()
   const location = useLocation()
   const navigate = useNavigate()
   const [menuOpen, setMenuOpen] = useState(false)
   const [notifOpen, setNotifOpen] = useState(false)
+  const [settingsOpen, setSettingsOpen] = useState(false)
   const unread = notifications.filter((item) => !item.read).length
   const menuRef = useRef<HTMLDivElement>(null)
   const notifRef = useRef<HTMLDivElement>(null)
@@ -95,7 +97,7 @@ export function Topbar({
     : titleMap.find((t) => t.match(location.pathname))?.title ?? '竞赛'
 
   return (
-    <header className="sticky top-0 z-30 border-b border-line bg-bg/75 backdrop-blur-xl">
+    <><header className="sticky top-0 z-30 border-b border-line bg-bg/75 backdrop-blur-xl">
       <div className="flex h-16 items-center gap-3 px-4 sm:px-6 lg:px-8">
         <button
           onClick={onOpenNav}
@@ -196,6 +198,7 @@ export function Topbar({
                   <button onClick={() => { setMenuOpen(false); navigate('/profile') }} className="flex w-full items-center gap-2.5 rounded-lg px-2.5 py-2 text-[12px] text-muted transition hover:bg-ghost-strong hover:text-ink"><UserRound className="h-3.5 w-3.5" /> 个人中心</button>
                   <button onClick={() => { setMenuOpen(false); navigate('/my-registrations') }} className="flex w-full items-center gap-2.5 rounded-lg px-2.5 py-2 text-[12px] text-muted transition hover:bg-ghost-strong hover:text-ink"><ClipboardList className="h-3.5 w-3.5" /> 我的报名</button>
                   <button onClick={() => { setMenuOpen(false); navigate('/messages') }} className="flex w-full items-center gap-2.5 rounded-lg px-2.5 py-2 text-[12px] text-muted transition hover:bg-ghost-strong hover:text-ink"><Bell className="h-3.5 w-3.5" /> 消息中心</button>
+                  <button onClick={() => { setMenuOpen(false); setSettingsOpen(true) }} className="flex w-full items-center gap-2.5 rounded-lg px-2.5 py-2 text-[12px] text-muted transition hover:bg-ghost-strong hover:text-ink"><Settings2 className="h-3.5 w-3.5" /> 显示设置</button>
                 </div>
                 <div className="border-t border-line p-1.5">
                   {role === 'admin' && (
@@ -225,14 +228,17 @@ export function Topbar({
                     <LogOut className="h-3.5 w-3.5" /> 退出登录
                   </button>
                 </div>
-                <div className="border-t border-line px-4 py-2 font-mono text-[8px] uppercase tracking-[0.18em] text-faint">
-                  MOCK AUTH · LOCAL SESSION
-                </div>
               </div>
             )}
           </div>
         </div>
       </div>
     </header>
+    <Modal open={settingsOpen} onClose={() => setSettingsOpen(false)} title="显示设置" description="调整学生端的阅读体验。设置仅保存在当前浏览器。">
+      <div className="space-y-5">
+        <div><div className="mb-2 text-[12px] font-medium text-ink">正文字号</div><div className="flex gap-2">{[{ value: 1, label: '标准' }, { value: 1.1, label: '放大' }, { value: 1.2, label: '特大' }].map((option) => <button key={option.value} type="button" aria-pressed={studentScale === option.value} onClick={() => setStudentScale(option.value)} className={cn('rounded-lg border px-4 py-2 text-[12px]', studentScale === option.value ? 'border-brand bg-brand/10 text-brand' : 'border-line text-muted hover:text-ink')}>{option.label}</button>)}</div><p className="mt-2 text-[10.5px] leading-5 text-faint">只调整文字大小，菜单、卡片和页面布局保持不变。</p></div>
+        <label className="flex items-center justify-between gap-4 rounded-lg border border-line p-3 text-[12px] text-ink"><span>减少页面动画</span><input type="checkbox" checked={studentReducedMotion} onChange={(event) => setStudentReducedMotion(event.target.checked)} className="h-4 w-4 accent-blue-600" /></label>
+      </div>
+    </Modal></>
   )
 }

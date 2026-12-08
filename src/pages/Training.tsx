@@ -7,7 +7,6 @@ import {
   ChevronRight,
   Circle,
   Clock3,
-  Flame,
   GraduationCap,
   Sparkles,
   Target,
@@ -22,15 +21,7 @@ import { Badge, DifficultyBadge } from '../components/ui/Badge'
 import { Button } from '../components/ui/Button'
 import { ActivityBars } from '../components/charts/Charts'
 
-const weekDays = [
-  { label: '周一', state: 'done' },
-  { label: '周二', state: 'done' },
-  { label: '周三', state: 'done' },
-  { label: '周四', state: 'done' },
-  { label: '周五', state: 'current' },
-  { label: '周六', state: 'upcoming' },
-  { label: '周日', state: 'upcoming' },
-]
+const dayLabels = ['周一', '周二', '周三', '周四', '周五', '周六', '周日']
 
 const abilityToPlan: Record<string, string> = {
   图论: 'graph',
@@ -39,15 +30,15 @@ const abilityToPlan: Record<string, string> = {
 }
 
 export function Training() {
-  const { problems, solved, toast } = useApp()
+  const { problems, solved, submissions, learningPlanKey, setLearningPlan } = useApp()
   const navigate = useNavigate()
   const [params, setParams] = useSearchParams()
-  const [activeKey, setActiveKey] = useState(() => planById(params.get('plan')).key)
+  const [activeKey, setActiveKey] = useState(() => planById(params.get('plan') ?? learningPlanKey).key)
 
   useEffect(() => {
-    const next = planById(params.get('plan')).key
+    const next = planById(params.get('plan') ?? learningPlanKey).key
     setActiveKey(next)
-  }, [params])
+  }, [params, learningPlanKey])
 
   const plan = planById(activeKey)
   const progress = planProgress(plan, solved)
@@ -56,6 +47,7 @@ export function Training() {
 
   const selectPlan = (key: string) => {
     setActiveKey(key)
+    setLearningPlan(key)
     setParams({ plan: key }, { replace: true })
   }
 
@@ -65,6 +57,41 @@ export function Training() {
   }
 
   const totalSolvedInWeek = useMemo(() => new Set(solved).size, [solved])
+  const weekSolved = useMemo(() => weeklyActivity.reduce((sum, day) => sum + day.ac, 0), [])
+  const weekSubmissions = useMemo(() => weeklyActivity.reduce((sum, day) => sum + day.submit, 0), [])
+  const weekAccuracy = weekSubmissions ? Math.round((weekSolved / weekSubmissions) * 100) : 0
+  const weakestAbility = useMemo(() => [...userAbility].sort((a, b) => a.score - b.score)[0], [])
+  const activity = useMemo(() => {
+    const today = new Date()
+    const monday = new Date(today.getFullYear(), today.getMonth(), today.getDate() - (today.getDay() + 6) % 7).getTime()
+    return dayLabels.map((day, index) => {
+      const entries = submissions.filter((item) => item.timestamp >= monday + index * 86_400_000 && item.timestamp < monday + (index + 1) * 86_400_000)
+      return { day, submit: entries.length, ac: entries.filter((item) => item.status === 'Accepted').length }
+    })
+  }, [submissions])
+  const currentDay = (new Date().getDay() + 6) % 7
+
+  if (!learningPlanKey) {
+    return (
+      <div>
+        <PageHeader eyebrow="学习计划" title="从适合自己的路线开始" description="先选一个方向。做题记录会保留，以后可以随时切换路线。" />
+        <Panel className="mb-5 p-5 sm:p-6">
+          <h2 className="text-[19px] font-semibold text-ink">选择你的第一条学习计划</h2>
+          <p className="mt-2 text-[12.5px] leading-6 text-muted">如果还没有做题记录，推荐从基础入门开始；有经验的同学可以直接选专项路线。暂时不做能力判断。</p>
+        </Panel>
+        <div className="grid gap-4 md:grid-cols-2">
+          {[...trainingPlans].sort((a, b) => a.key === 'basics' ? -1 : b.key === 'basics' ? 1 : 0).map((item) => (
+            <Panel key={item.key} className="flex flex-col p-5">
+              <div className="flex items-center justify-between gap-3"><h3 className="text-[16px] font-semibold text-ink">{item.title}</h3>{item.key === 'basics' && <Badge tone="brand">新手推荐</Badge>}</div>
+              <p className="mt-1 text-[11px] text-muted">{item.subtitle}</p>
+              <p className="mt-3 flex-1 text-[12px] leading-6 text-muted">{item.key === 'basics' ? item.desc : `${item.tasks.length} 道题 · 预计 ${item.tasks.reduce((sum, task) => sum + task.minutes, 0)} 分钟。${item.key === 'dp' ? '建议先掌握基础递推。' : item.key === 'graph' ? '适合有图的遍历基础的同学。' : '适合已经学过基础数据结构的同学。'}`}</p>
+              <Button variant={item.key === 'basics' ? 'primary' : 'secondary'} className="mt-4 self-start" onClick={() => selectPlan(item.key)}>开始这条路线 <ArrowRight className="h-4 w-4" /></Button>
+            </Panel>
+          ))}
+        </div>
+      </div>
+    )
+  }
 
   return (
     <div>
@@ -88,7 +115,7 @@ export function Training() {
               <div>
                 <div className="flex flex-wrap items-center gap-2">
                   <Badge tone="brand" dot>正在进行</Badge>
-                  <span className="text-[11px] text-muted">针对{plan.abilityLabel} {plan.abilityScore} 的专项计划</span>
+                  <span className="text-[11px] text-muted">{plan.tasks.length} 道题 · 目标每周 {plan.weeklyTarget} 题</span>
                 </div>
                 <h2 className="mt-2.5 text-[22px] font-semibold tracking-[-0.01em] text-ink">{plan.title}</h2>
                 <p className="mt-1 text-[12.5px] text-muted">{plan.subtitle}</p>
@@ -128,14 +155,14 @@ export function Training() {
 
             <div className="mt-4">
               <div className="mb-2 flex items-center justify-between">
-                <span className="text-[11px] text-muted">本周进度 · 第 {Math.min(7, 3 + progress.completed)} 天</span>
+                <span className="text-[11px] text-muted">本周练习</span>
                 <span className="text-[10.5px] text-faint">{progress.completed}/{progress.total} 个任务 · 本周目标 {plan.weeklyTarget} 题</span>
               </div>
               <div className="flex items-center gap-1.5">
-                {weekDays.map((d) => (
-                  <div key={d.label} className={cn('flex-1 rounded-lg border px-1 py-2 text-center', d.state === 'done' ? 'border-green/20 bg-green/[0.06]' : d.state === 'current' ? 'border-brand/40 bg-brand/[0.1]' : 'border-line bg-ghost')}>
-                    <div className="text-[9.5px] text-faint">{d.label}</div>
-                    <div className={cn('mx-auto mt-1.5 h-1.5 w-1.5 rounded-full', d.state === 'done' ? 'bg-green' : d.state === 'current' ? 'bg-brand' : 'bg-muted/40')} />
+                {activity.map((d, index) => (
+                  <div key={d.day} className={cn('flex-1 rounded-lg border px-1 py-2 text-center', d.ac > 0 ? 'border-green/20 bg-green/[0.06]' : index === currentDay ? 'border-brand/40 bg-brand/[0.1]' : 'border-line bg-ghost')}>
+                    <div className="text-[9.5px] text-faint">{d.day}</div>
+                    <div className={cn('mx-auto mt-1.5 h-1.5 w-1.5 rounded-full', d.ac > 0 ? 'bg-green' : index === currentDay ? 'bg-brand' : 'bg-muted/40')} />
                   </div>
                 ))}
               </div>
@@ -165,13 +192,6 @@ export function Training() {
               })}
             </div>
 
-            <div className="mt-4 flex flex-wrap items-center justify-between gap-3 border-t border-line pt-3.5">
-              <div className="flex items-center gap-2 text-[11px] text-faint">
-                <Sparkles className="h-3.5 w-3.5 text-brand-300" />
-                进度只统计「已通过」的题目，完成数与百分比使用同一口径。
-              </div>
-
-            </div>
           </div>
         </Panel>
 
@@ -197,27 +217,96 @@ export function Training() {
               <span>本周提交 / 通过</span>
               <span>7 天</span>
             </div>
-            <ActivityBars data={weeklyActivity} height={150} />
+            <ActivityBars data={activity} height={150} />
             <div className="mt-3 grid grid-cols-3 gap-2 text-center">
               {[{v: progress.completed + '/' + progress.total, l: '完成任务'}, {v: progress.percent + '%', l: '计划完成度'}, {v: Math.max(0, plan.weeklyTarget - progress.completed), l: '距目标题数'}].map((x) => <div key={x.l} className="rounded-lg border border-line bg-ghost px-2 py-2"><div className="font-display text-[15px] font-semibold text-ink">{x.v}</div><div className="mt-0.5 text-[9px] text-faint">{x.l}</div></div>)}
             </div>
-            <div className="mt-3 rounded-lg border border-line bg-ghost px-3 py-2.5">
-              <div className="flex items-center justify-between text-[10px] text-faint"><span>能力提升重点</span><span>{plan.abilityLabel}</span></div>
-              <div className="mt-2"><Progress value={plan.abilityScore} height="h-1.5" tone="brand" /></div>
-              <div className="mt-1 text-[9.5px] text-faint">按最近提交的标签通过率计算</div>
+          </div>
+          <div className="mt-3 text-[10.5px] text-muted">距离本路线目标还差 {Math.max(0, plan.weeklyTarget - progress.completed)} 道题。</div>
+        </Panel>
+      </div>
+
+      <div className="mb-5 grid grid-cols-1 gap-4 lg:grid-cols-12">
+        <Panel className="p-5 lg:col-span-7">
+          <SectionTitle eyebrow="能力专项" title="弱项与训练入口" action={<span className="text-[10.5px] text-faint">按标签通过率计算</span>} />
+          <div className="space-y-3">
+            {userAbility.slice(0, 6).map((ability) => {
+              const planKey = abilityToPlan[ability.subject]
+              return (
+                <div key={ability.subject} className="flex items-center gap-3">
+                  <span className="w-20 shrink-0 text-[11.5px] text-muted">{ability.subject}</span>
+                  <div className="flex-1"><Progress value={ability.score} tone={ability.score >= 80 ? 'green' : ability.score >= 70 ? 'brand' : ability.score >= 60 ? 'amber' : 'rose'} height="h-1.5" /></div>
+                  <span className="w-8 text-right font-mono text-[10.5px] text-faint">{ability.score}</span>
+                  {planKey ? (
+                    <button
+                      onClick={() => {
+                        selectPlan(planKey)
+                        document.getElementById('training-plan-top')?.scrollIntoView({ behavior: 'smooth', block: 'start' })
+                      }}
+                      className="w-20 rounded-md border border-brand/25 bg-brand/[0.06] px-1.5 py-1 text-[10px] text-brand-300 transition hover:bg-brand/[0.12]"
+                    >
+                      针对性训练
+                    </button>
+                  ) : (
+                    <span className={cn('w-20 text-right text-[10px]', ability.score >= 85 ? 'text-green' : 'text-faint')}>{ability.score >= 85 ? '优势' : '稳定'}</span>
+                  )}
+                </div>
+              )
+            })}
+          </div>
+          <div className="mt-4 flex items-center gap-2 rounded-xl border border-brand/15 bg-brand/[0.05] px-3.5 py-2.5">
+            <Target className="h-3.5 w-3.5 shrink-0 text-brand-300" />
+            <span className="text-[11px] leading-5 text-muted">当前最需要补强的是「{weakestAbility.subject}」，可从上方的针对性训练直接进入对应路线。</span>
+          </div>
+        </Panel>
+
+        <Panel className="p-5 lg:col-span-5">
+          <div className="flex items-center justify-between gap-3">
+            <div>
+              <div className="mono-label mb-1.5">本周训练复盘</div>
+              <div className="text-[15px] font-semibold text-ink">把练习转成下一场比赛的优势</div>
             </div>
+            <span className="flex h-9 w-9 items-center justify-center rounded-xl border border-brand/20 bg-brand/[0.07] text-brand-300"><Sparkles className="h-4 w-4" /></span>
           </div>
-          <div className="mt-3 flex items-center gap-2 rounded-lg border border-amber/15 bg-amber/[0.05] px-3 py-2">
-            <Flame className="h-3.5 w-3.5 shrink-0 text-amber" />
-            <span className="text-[10.5px] leading-4 text-amber/90">连续训练 {23} 天，本周还差 {Math.max(0, plan.weeklyTarget - progress.completed)} 个任务达成计划目标。</span>
+          <div className="mt-3 grid grid-cols-3 divide-x divide-line rounded-xl border border-line bg-ghost py-2.5">
+            {[
+              { value: `${weekSolved}`, label: '本周通过', tone: 'text-green' },
+              { value: `${weekAccuracy}%`, label: '提交通过率', tone: 'text-brand-300' },
+              { value: `${Math.max(0, weekSubmissions - weekSolved)}`, label: '未通过提交', tone: 'text-amber' },
+            ].map((item) => (
+              <div key={item.label} className="px-2 text-center">
+                <div className={cn('font-display text-[17px] font-semibold leading-none', item.tone)}>{item.value}</div>
+                <div className="mt-1 text-[9.5px] text-faint">{item.label}</div>
+              </div>
+            ))}
           </div>
+          <p className="mt-3 text-[12px] leading-6 text-muted">
+            本周已通过 {weekSolved} 道题，提交通过率为 {weekAccuracy}%。继续先写清状态与边界，再开始编码，能减少重复提交。
+          </p>
+          <div className="mt-3 space-y-2">
+            {[
+              { label: '先写 3 行思路再编码', done: true },
+              { label: '每道困难题限定 45 分钟', done: progress.completed >= 2 },
+              { label: '周末补一场 2 小时模拟赛', done: progress.percent === 100 },
+            ].map((task) => (
+              <div key={task.label} className="flex items-center gap-2 rounded-lg border border-line bg-ghost px-2.5 py-2">
+                {task.done ? <CheckCircle2 className="h-3.5 w-3.5 text-green" /> : <Circle className="h-3.5 w-3.5 text-faint" />}
+                <span className={cn('text-[11px]', task.done ? 'text-faint line-through' : 'text-muted')}>{task.label}</span>
+              </div>
+            ))}
+          </div>
+          <Link to="/problems?status=favorite">
+            <Button variant="outline" size="sm" className="mt-4 w-full">
+              <BookOpen className="h-3.5 w-3.5" /> 复习收藏题目
+            </Button>
+          </Link>
         </Panel>
       </div>
 
       <SectionTitle
         eyebrow="训练题单"
-        title="三条路线"
-        action={<span className="text-[10.5px] text-faint">3 条路线 · 按弱项排序</span>}
+        title="选择路线"
+        action={<span className="text-[10.5px] text-faint">可随时切换，已通过的题目会保留</span>}
       />
       <div className="grid grid-cols-1 gap-4 md:grid-cols-3">
         {trainingPlans.map((p) => {
@@ -235,7 +324,7 @@ export function Training() {
                 <span className={cn('flex h-8 w-8 items-center justify-center rounded-lg border', p.tone === 'brand' ? 'border-brand/25 bg-brand/10 text-brand-300' : p.tone === 'cyan' ? 'border-cyan/25 bg-cyan/10 text-cyan' : 'border-green/25 bg-green/10 text-green')}>
                   <GraduationCap className="h-4 w-4" />
                 </span>
-                {isActive ? <Badge tone="brand">当前</Badge> : <span className="text-[10px] text-faint">{p.abilityLabel} {p.abilityScore}</span>}
+                {isActive ? <Badge tone="brand">当前</Badge> : <span className="text-[10px] text-faint">{p.tasks.length} 道题</span>}
               </div>
               <button onClick={() => selectPlan(p.key)} className="mt-3 block text-left">
                 <div className="text-[14px] font-semibold text-ink">{p.title}</div>
@@ -261,7 +350,7 @@ export function Training() {
                 {p.tasks.length > 3 && <div className="pl-5 pt-0.5 text-[10px] text-faint">+{p.tasks.length - 3} 道题目</div>}
               </div>
               <div className="mt-auto flex items-center justify-between border-t border-line pt-3">
-                <span className="text-[10px] text-faint">已完成 {stat.completed}/{stat.total} · 同口径</span>
+                <span className="text-[10px] text-faint">已完成 {stat.completed}/{stat.total}</span>
                 <button
                   onClick={() => {
                     const nextId = stat.next?.problemId ?? p.tasks[0].problemId
@@ -277,68 +366,9 @@ export function Training() {
         })}
       </div>
 
-      <div className="mt-5 grid grid-cols-1 gap-4 lg:grid-cols-12">
-        <Panel className="p-5 lg:col-span-7">
-          <SectionTitle eyebrow="能力专项" title="弱项与训练入口" action={<span className="text-[10.5px] text-faint">按标签通过率计算</span>} />
-          <div className="space-y-3">
-            {userAbility.slice(0, 6).map((a) => {
-              const planKey = abilityToPlan[a.subject]
-              return (
-                <div key={a.subject} className="flex items-center gap-3">
-                  <span className="w-20 shrink-0 text-[11.5px] text-muted">{a.subject}</span>
-                  <div className="flex-1"><Progress value={a.score} tone={a.score >= 80 ? 'green' : a.score >= 70 ? 'brand' : a.score >= 60 ? 'amber' : 'rose'} height="h-1.5" /></div>
-                  <span className="w-7 text-right font-mono text-[10.5px] text-faint">{a.score}</span>
-                  {planKey ? (
-                    <button
-                      onClick={() => {
-                        selectPlan(planKey)
-                        document.getElementById('training-plan-top')?.scrollIntoView({ behavior: 'smooth', block: 'start' })
-                      }}
-                      className="w-20 rounded-md border border-brand/25 bg-brand/[0.06] px-1.5 py-1 text-[10px] text-brand-300 transition hover:bg-brand/[0.12]"
-                    >
-                      针对性训练
-                    </button>
-                  ) : (
-                    <span className={cn('w-20 text-right text-[10px]', a.score >= 85 ? 'text-green' : 'text-faint')}>{a.score >= 85 ? '优势' : '稳定'}</span>
-                  )}
-                </div>
-              )
-            })}
-          </div>
-          <div className="mt-4 flex items-center gap-2 rounded-xl border border-brand/15 bg-brand/[0.05] px-3.5 py-2.5">
-            <Target className="h-3.5 w-3.5 shrink-0 text-brand-300" />
-            <span className="text-[11px] leading-5 text-muted">「图论 68」直接对应「图论突破」计划；完成后返回本页，进度会同步变化。</span>
-          </div>
-        </Panel>
-
-        <Panel className="p-5 lg:col-span-5">
-          <div className="text-[12px] font-medium text-ink">本周训练复盘</div>
-          <p className="mt-2 text-[12px] leading-6 text-muted">
-            你的提交频率稳定，但 Hard 题的平均尝试次数为 4.6 次，明显高于同段位选手（2.9 次）。建议在开写前先用 5 分钟写下状态定义与边界条件。
-          </p>
-          <div className="mt-4 space-y-2">
-            {[
-              { label: '先写 3 行思路再编码', done: true },
-              { label: '每道 Hard 题限定 45 分钟', done: false },
-              { label: '周末补一场 2 小时模拟赛', done: false },
-            ].map((t) => (
-              <div key={t.label} className="flex items-center gap-2 rounded-lg border border-line bg-ghost px-2.5 py-2">
-                {t.done ? <CheckCircle2 className="h-3.5 w-3.5 text-green" /> : <Circle className="h-3.5 w-3.5 text-faint" />}
-                <span className={cn('text-[11px]', t.done ? 'text-faint line-through' : 'text-muted')}>{t.label}</span>
-              </div>
-            ))}
-          </div>
-          <Link to="/problems?status=favorite">
-            <Button variant="outline" size="sm" className="mt-4 w-full">
-              <BookOpen className="h-3.5 w-3.5" /> 查看我的收藏
-            </Button>
-          </Link>
-        </Panel>
-      </div>
-
       <div className="mt-5 flex items-center justify-between border-t border-line pt-4 text-[10px] text-faint">
-        <span>训练计划完成度 = 已通过题目数 / 计划任务数</span>
-        <span>全站通过 {fmtNum(totalSolvedInWeek)} 道题 · 演示数据</span>
+        <span>当前路线：{plan.title}</span>
+        <span>已通过 {fmtNum(totalSolvedInWeek)} 道题</span>
       </div>
     </div>
   )

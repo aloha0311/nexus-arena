@@ -37,6 +37,7 @@ import type {
   RegistrationProfile,
   RegistrationStatus,
   Submission,
+  TeamApplication,
   Toast,
   Verdict,
 } from './types'
@@ -55,8 +56,12 @@ export type ThemeMode = 'dark' | 'light'
 export type AuthMethod = 'password' | 'phone' | 'demo' | 'register' | 'demo-admin'
 
 const STORAGE = {
+  solved: 'nexus.solved.v1',
+  favorites: 'nexus.favorites.v1',
+  submissions: 'nexus.submissions.v1',
   registrations: 'nexus.registrations.v1',
   teams: 'nexus.teams.v1',
+  teamApplications: 'nexus.team-applications.v1',
   notifications: 'nexus.notifications.v1',
   drafts: 'nexus.drafts.v1',
   grants: 'nexus.grants.v6',
@@ -135,10 +140,36 @@ const seedCompetitionTeams = (): CompetitionTeam[] => [
     inviteCode: 'SJTU26',
     createdAt: Date.now() - 6 * 3_600_000,
     status: 'ready',
+    visibility: 'private',
+    guidanceTeacher: '李承泽',
     members: [
       { playerId: currentUser.id, name: currentUser.name, handle: currentUser.handle, school: currentUser.school, role: 'leader', joinedAt: Date.now() - 6 * 3_600_000 },
       { playerId: 'p2', name: '周与安', handle: 'kite', school: '北京大学', role: 'member', joinedAt: Date.now() - 4 * 3_600_000 },
       { playerId: 'p17', name: '许知', handle: 'glyph', school: '山东大学', role: 'member', joinedAt: Date.now() - 2 * 3_600_000 },
+    ],
+  },
+  {
+    id: 'team-campus-demo', contestId: 'campus-team-open', name: '星火算法队', leaderId: currentUser.id,
+    inviteCode: 'CAMP26', createdAt: Date.now() - 2 * 3_600_000, status: 'recruiting', visibility: 'public',
+    guidanceTeacher: '王老师', recruitNote: '招募一位熟悉基础图论的队友，赛前一起练习。',
+    members: [
+      { playerId: currentUser.id, name: currentUser.name, handle: currentUser.handle, school: currentUser.school, role: 'leader', joinedAt: Date.now() - 2 * 3_600_000 },
+      { playerId: 'p5', name: '苏黎', handle: 'entropy', school: '南京大学', role: 'member', joinedAt: Date.now() - 3_600_000 },
+    ],
+  },
+  {
+    id: 'team-campus-public', contestId: 'campus-team-open', name: '算法研习社', leaderId: 'p9',
+    inviteCode: 'HUST26', createdAt: Date.now() - 3_600_000, status: 'recruiting', visibility: 'public',
+    recruitNote: '希望找有图论基础的同学，周中晚上一起训练。',
+    members: [{ playerId: 'p9', name: '韩烬', handle: 'ronin', school: '华中科技大学', role: 'leader', joinedAt: Date.now() - 3_600_000 }],
+  },
+  {
+    id: 'team-east-public', contestId: 'univ-east-2025', name: '代码先锋队', leaderId: 'p2',
+    inviteCode: 'KITE26', createdAt: Date.now() - 3_600_000, status: 'recruiting', visibility: 'public',
+    recruitNote: '缺一名熟悉动态规划的同学，比赛前可一起复盘。',
+    members: [
+      { playerId: 'p2', name: '周与安', handle: 'kite', school: '北京大学', role: 'leader', joinedAt: Date.now() - 3_600_000 },
+      { playerId: 'p7', name: '唐未', handle: 'lambda', school: '中国科学技术大学', role: 'member', joinedAt: Date.now() - 2_000_000 },
     ],
   },
 ]
@@ -234,13 +265,17 @@ interface AppState {
   authed: boolean
   authMethod: AuthMethod | null
   theme: ThemeMode
+  studentScale: number
+  studentReducedMotion: boolean
   problems: Problem[]
   contests: Contest[]
   solved: number[]
+  learningPlanKey: string | null
   favorites: number[]
   submissions: Submission[]
   registrations: Record<string, Registration>
   teams: CompetitionTeam[]
+  teamApplications: TeamApplication[]
   notifications: AppNotification[]
   adminRegistrations: AdminRegistration[]
   logs: AdminLog[]
@@ -259,6 +294,8 @@ interface AppContextValue extends AppState {
   logout: () => void
   registerAccount: (data: { name: string; handle: string }) => void
   setTheme: (theme: ThemeMode) => void
+  setStudentScale: (scale: number) => void
+  setStudentReducedMotion: (enabled: boolean) => void
   toggleTheme: () => void
   toast: (kind: Toast['kind'], title: string, description?: string) => void
   dismissToast: (id: number) => void
@@ -270,8 +307,11 @@ interface AppContextValue extends AppState {
   registerContest: (contest: Contest, input?: { teamId?: string; teamName?: string; profile?: RegistrationProfile }) => Registration | null
   withdrawRegistration: (contestId: string) => boolean
   updateProfile: (profile: Partial<RegistrationProfile>) => void
-  createTeam: (contestId: string, name: string) => CompetitionTeam | null
+  createTeam: (contestId: string, name: string, options?: { visibility?: 'public' | 'private'; guidanceTeacher?: string; recruitNote?: string }) => CompetitionTeam | null
+  updateTeamDetails: (teamId: string, patch: { visibility?: 'public' | 'private'; guidanceTeacher?: string }) => boolean
   joinTeam: (inviteCode: string) => CompetitionTeam | null
+  applyToTeam: (teamId: string, input: { contact: string; expertise: string; message: string }) => TeamApplication | null
+  reviewTeamApplication: (applicationId: string, status: 'approved' | 'rejected') => boolean
   leaveTeam: (teamId: string) => boolean
   removeTeamMember: (teamId: string, playerId: string) => boolean
   transferCaptain: (teamId: string, playerId: string) => boolean
@@ -280,6 +320,7 @@ interface AppContextValue extends AppState {
   markAllNotificationsRead: () => void
   markNotificationRead: (id: string) => void
   resetDemoData: () => void
+  setLearningPlan: (key: string) => void
   recordSubmission: (input: {
     problemId: number
     problemTitle: string
@@ -343,6 +384,11 @@ export function AppProvider({ children }: { children: ReactNode }) {
   const [theme, setThemeState] = useState<ThemeMode>(() =>
     readStorage('nexus.theme', 'dark') === 'light' ? 'light' : 'dark',
   )
+  const [studentScale, setStudentScaleState] = useState(() => {
+    const saved = Number(readStorage('nexus.student-scale.v1', '1'))
+    return [1, 1.1, 1.2].includes(saved) ? saved : 1
+  })
+  const [studentReducedMotion, setStudentReducedMotionState] = useState(() => readStorage('nexus.student-reduced-motion.v1', 'false') === 'true')
   const [user, setUser] = useState<Player>(() => ({
     ...currentUser,
     name: readStorage('nexus.name', currentUser.name),
@@ -350,15 +396,21 @@ export function AppProvider({ children }: { children: ReactNode }) {
   }))
   const [problems, setProblems] = useState<Problem[]>(() => seedProblems.map((p) => ({ ...p, createdBy: (p as { createdBy?: string }).createdBy ?? 't1' })))
   const [contests, setContests] = useState<Contest[]>(() => seedContests.map(normalizeContest))
-  const [solved, setSolved] = useState<number[]>(seedSolved)
-  const [favorites, setFavorites] = useState<number[]>(seedFavorites)
-  const [submissions, setSubmissions] = useState<Submission[]>(seedSubmissions)
+  const [solved, setSolved] = useState<number[]>(() => readJson<number[]>(STORAGE.solved, seedSolved))
+  const [learningPlanKey, setLearningPlanKey] = useState<string | null>(() => readStorage('nexus.learning-plan.v1', 'graph') || null)
+  const [favorites, setFavorites] = useState<number[]>(() => readJson<number[]>(STORAGE.favorites, seedFavorites))
+  const [submissions, setSubmissions] = useState<Submission[]>(() => readJson<Submission[]>(STORAGE.submissions, seedSubmissions))
   const [registrations, setRegistrations] = useState<Record<string, Registration>>(() => {
     const seeded = seedRegistrationRecords()
-    const stored = readJson<Record<string, Registration>>(STORAGE.registrations, {})
-    return Object.keys(stored).length ? stored : Object.fromEntries(seeded.map((r) => [r.contestId, r]))
+    const stored = readJson<Record<string, Registration> | null>(STORAGE.registrations, null)
+    return stored ?? Object.fromEntries(seeded.map((r) => [r.contestId, r]))
   })
-  const [teams, setTeams] = useState<CompetitionTeam[]>(() => readJson<CompetitionTeam[]>(STORAGE.teams, seedCompetitionTeams()))
+  const [teams, setTeams] = useState<CompetitionTeam[]>(() => {
+    const stored = readJson<CompetitionTeam[]>(STORAGE.teams, [])
+    const samples = seedCompetitionTeams().filter((team) => learningPlanKey !== null || team.leaderId !== currentUser.id)
+    return [...stored, ...samples.filter((team) => !stored.some((item) => item.id === team.id))]
+  })
+  const [teamApplications, setTeamApplications] = useState<TeamApplication[]>(() => readJson<TeamApplication[]>(STORAGE.teamApplications, []))
   const [notifications, setNotifications] = useState<AppNotification[]>(() => readJson<AppNotification[]>(STORAGE.notifications, seedAppNotifications()))
   const [adminRegistrations, setAdminRegistrations] = useState<AdminRegistration[]>(seedAdminRegistrations)
   const [logs, setLogs] = useState<AdminLog[]>(seedAdminLogs)
@@ -397,10 +449,25 @@ export function AppProvider({ children }: { children: ReactNode }) {
   }, [theme, location.pathname])
 
   useEffect(() => { writeJson(STORAGE.registrations, registrations) }, [registrations])
+  useEffect(() => { writeJson(STORAGE.solved, solved) }, [solved])
+  useEffect(() => { writeJson(STORAGE.favorites, favorites) }, [favorites])
+  useEffect(() => { writeJson(STORAGE.submissions, submissions) }, [submissions])
   useEffect(() => { writeJson(STORAGE.teams, teams) }, [teams])
+  useEffect(() => { writeJson(STORAGE.teamApplications, teamApplications) }, [teamApplications])
   useEffect(() => { writeJson(STORAGE.notifications, notifications) }, [notifications])
   useEffect(() => { writeJson(STORAGE.grants, grants) }, [grants])
   useEffect(() => { writeJson(STORAGE.contestEvents, contestEvents) }, [contestEvents])
+  useEffect(() => { writeStorage('nexus.learning-plan.v1', learningPlanKey ?? '') }, [learningPlanKey])
+  const setStudentScale = useCallback((scale: number) => {
+    if (![1, 1.1, 1.2].includes(scale)) return
+    setStudentScaleState(scale)
+    writeStorage('nexus.student-scale.v1', String(scale))
+  }, [])
+  const setStudentReducedMotion = useCallback((enabled: boolean) => {
+    setStudentReducedMotionState(enabled)
+    writeStorage('nexus.student-reduced-motion.v1', String(enabled))
+  }, [])
+  const setLearningPlan = useCallback((key: string) => setLearningPlanKey(key), [])
 
   const dismissToast = useCallback((id: number) => {
     setToasts((prev) => prev.filter((t) => t.id !== id))
@@ -480,12 +547,20 @@ export function AppProvider({ children }: { children: ReactNode }) {
   const registerAccount = useCallback<AppContextValue['registerAccount']>(
     ({ name, handle }) => {
       setUser((prev) => ({ ...prev, name: name.trim(), handle: handle.replace(/^@/, '').trim() }))
+      setLearningPlanKey(null)
+      setSolved([])
+      setFavorites([])
+      setSubmissions([])
+      setRegistrations({})
+      setTeams(seedCompetitionTeams().filter((team) => team.leaderId !== currentUser.id))
+      setTeamApplications([])
+      setNotifications([])
       writeStorage('nexus.name', name.trim())
       writeStorage('nexus.handle', handle.replace(/^@/, '').trim())
       setAuthed(true)
       setAuthMethod('register')
       setRoleState('player')
-      toast('success', '注册成功', '演示账号已创建，你已自动登录到个人工作台。')
+      toast('success', '注册成功', '可以先到学习计划选择适合自己的路线。')
     },
     [toast],
   )
@@ -644,7 +719,7 @@ export function AppProvider({ children }: { children: ReactNode }) {
     toast('success', '资料已更新', '新的资料会用于之后的报名。')
   }, [toast])
 
-  const createTeam = useCallback<AppContextValue['createTeam']>((contestId, name) => {
+  const createTeam = useCallback<AppContextValue['createTeam']>((contestId, name, options) => {
     const trimmed = name.trim()
     if (!trimmed) { toast('warning', '请填写队伍名称', '队伍名称不能为空。'); return null }
     const contest = contests.find((c) => c.id === contestId)
@@ -656,12 +731,22 @@ export function AppProvider({ children }: { children: ReactNode }) {
     const team: CompetitionTeam = {
       id: `team-${Date.now()}`, contestId, name: trimmed, leaderId: user.id,
       inviteCode: Math.random().toString(36).slice(2, 8).toUpperCase(), createdAt: Date.now(), status: 'recruiting',
+      visibility: options?.visibility ?? 'public', guidanceTeacher: options?.guidanceTeacher?.trim() || undefined,
+      recruitNote: options?.recruitNote?.trim() || undefined,
       members: [{ playerId: user.id, name: user.name, handle: user.handle, school: user.school, role: 'leader', joinedAt: Date.now() }],
     }
     setTeams((prev) => [team, ...prev])
     toast('success', '队伍已创建', `邀请码 ${team.inviteCode}，可邀请队友加入。`)
     return team
   }, [contests, teams, toast, user])
+
+  const updateTeamDetails = useCallback<AppContextValue['updateTeamDetails']>((teamId, patch) => {
+    const team = teams.find((item) => item.id === teamId)
+    if (!team || team.leaderId !== user.id) return false
+    setTeams((prev) => prev.map((item) => item.id === teamId ? { ...item, ...patch, guidanceTeacher: patch.guidanceTeacher?.trim() ?? item.guidanceTeacher } : item))
+    toast('success', '队伍设置已保存')
+    return true
+  }, [teams, toast, user.id])
 
   const joinTeam = useCallback<AppContextValue['joinTeam']>((inviteCode) => {
     const code = inviteCode.trim().toUpperCase()
@@ -683,12 +768,80 @@ export function AppProvider({ children }: { children: ReactNode }) {
     return nextTeam
   }, [contests, pushNotification, teams, toast, user])
 
+  const applyToTeam = useCallback<AppContextValue['applyToTeam']>((teamId, input) => {
+    const team = teams.find((item) => item.id === teamId)
+    if (!team) return null
+    const contest = contests.find((c) => c.id === team.contestId)
+    if (!contest || Date.now() > contest.registerBy) {
+      toast('warning', '申请已截止', '该赛事的组队申请通道已经关闭。')
+      return null
+    }
+    if (team.members.some((member) => member.playerId === user.id)) {
+      toast('info', '已在该队伍中', team.name)
+      return null
+    }
+    const existing = teamApplications.find((application) => application.teamId === teamId && application.applicantId === user.id && application.status === 'pending')
+    if (existing) {
+      toast('info', '申请正在等待处理', '队长回复后会通过消息通知你。')
+      return existing
+    }
+    const application: TeamApplication = {
+      id: `team-application-${Date.now()}`,
+      teamId,
+      contestId: team.contestId,
+      applicantId: user.id,
+      name: user.name,
+      handle: user.handle,
+      school: user.school,
+      contact: input.contact.trim(),
+      expertise: input.expertise.trim(),
+      message: input.message.trim(),
+      status: 'pending',
+      createdAt: Date.now(),
+    }
+    setTeamApplications((prev) => [application, ...prev])
+    pushNotification({ kind: 'team', title: '入队申请已提交', body: `已向「${team.name}」提交申请，请等待队长处理。`, href: `/my-teams?view=mine&application=${application.id}` })
+    toast('success', '入队申请已提交', `等待「${team.name}」队长处理。`)
+    return application
+  }, [contests, pushNotification, teamApplications, teams, toast, user])
+
+  const reviewTeamApplication = useCallback<AppContextValue['reviewTeamApplication']>((applicationId, status) => {
+    const application = teamApplications.find((item) => item.id === applicationId)
+    if (!application) return false
+    const team = teams.find((item) => item.id === application.teamId)
+    if (!team || team.leaderId !== user.id) return false
+    if (status === 'approved') {
+      const contest = contests.find((c) => c.id === team.contestId)
+      const max = contest?.teamMax ?? contest?.teamSize ?? 3
+      if (teams.some((item) => item.contestId === team.contestId && item.members.some((member) => member.playerId === application.applicantId))) {
+        toast('warning', '申请人已有同赛事队伍', '同一比赛只能加入一支队伍。')
+        return false
+      }
+      if (team.members.length >= max) {
+        toast('warning', '队伍已满', `本场每队最多 ${max} 人。`)
+        return false
+      }
+      if (team.members.some((member) => member.playerId === application.applicantId)) {
+        setTeamApplications((prev) => prev.map((item) => item.id === applicationId ? { ...item, status, reviewedAt: Date.now() } : item))
+        return true
+      }
+      setTeams((prev) => prev.map((item) => item.id === team.id ? {
+        ...item,
+        members: [...item.members, { playerId: application.applicantId, name: application.name, handle: application.handle, school: application.school, role: 'member' as const, joinedAt: Date.now() }],
+      } : item))
+    }
+    setTeamApplications((prev) => prev.map((item) => item.id === applicationId ? { ...item, status, reviewedAt: Date.now() } : item))
+    toast(status === 'approved' ? 'success' : 'info', status === 'approved' ? '已通过入队申请' : '已拒绝入队申请', application.name)
+    return true
+  }, [contests, teamApplications, teams, toast, user.id])
+
   const leaveTeam = useCallback((teamId: string) => {
     const team = teams.find((item) => item.id === teamId)
     if (!team) return false
     if (team.status === 'locked') { toast('warning', '成员名单已锁定', '报名已通过，如需调整成员请先撤销报名。'); return false }
     if (team.leaderId === user.id) { toast('warning', '队长不能直接退出', '请先转让队长或解散队伍。'); return false }
     setTeams((prev) => prev.map((item) => item.id === teamId ? { ...item, members: item.members.filter((m) => m.playerId !== user.id) } : item))
+    setTeamApplications((prev) => prev.filter((item) => item.teamId !== teamId || item.applicantId !== user.id))
     toast('info', '已退出队伍', team.name)
     return true
   }, [teams, toast, user.id])
@@ -698,6 +851,7 @@ export function AppProvider({ children }: { children: ReactNode }) {
     if (!team || team.leaderId !== user.id || playerId === user.id) return false
     if (team.status === 'locked') { toast('warning', '成员名单已锁定', '报名已通过，无法移除队员。'); return false }
     setTeams((prev) => prev.map((item) => item.id === teamId ? { ...item, members: item.members.filter((m) => m.playerId !== playerId) } : item))
+    setTeamApplications((prev) => prev.filter((item) => item.teamId !== teamId || item.applicantId !== playerId))
     toast('info', '已移除队员', team.name)
     return true
   }, [teams, toast, user.id])
@@ -715,6 +869,7 @@ export function AppProvider({ children }: { children: ReactNode }) {
     const team = teams.find((item) => item.id === teamId)
     if (!team || team.leaderId !== user.id) return false
     setTeams((prev) => prev.filter((item) => item.id !== teamId))
+    setTeamApplications((prev) => prev.filter((item) => item.teamId !== teamId))
     toast('info', '队伍已解散', team.name)
     return true
   }, [teams, toast, user.id])
@@ -723,16 +878,17 @@ export function AppProvider({ children }: { children: ReactNode }) {
   const markAllNotificationsRead = useCallback(() => setNotifications((prev) => prev.map((item) => ({ ...item, read: true }))), [])
   const markNotificationRead = useCallback((id: string) => setNotifications((prev) => prev.map((item) => item.id === id ? { ...item, read: true } : item)), [])
   const resetDemoData = useCallback(() => {
-    Object.values(STORAGE).forEach((key) => writeJson(key, {}))
-    setRegistrations(Object.fromEntries(seedRegistrationRecords().map((record) => [record.contestId, record])))
-    setTeams(seedCompetitionTeams())
-    setNotifications(seedAppNotifications())
-    setGrants(seedGrants)
-    setContestEvents(seedContestEvents)
+    setSolved([])
+    setFavorites([])
+    setSubmissions([])
+    setLearningPlanKey(null)
+    setRegistrations({})
+    setTeams(seedCompetitionTeams().filter((team) => team.leaderId !== currentUser.id))
+    setTeamApplications([])
+    setNotifications([])
     setContests(seedContests.map(normalizeContest))
-    setProblems(seedProblems)
-    setJudgeNodes(seedJudgeNodes)
-    toast('success', '演示数据已重置', '报名、队伍、消息、赛事与题库已恢复初始状态。')
+    setProblems(seedProblems.map((p) => ({ ...p, createdBy: p.createdBy ?? 't1' })))
+    toast('success', '学生演示数据已重置', '学习计划、做题、报名和队伍记录已清空。')
   }, [toast])
 
   const recordSubmission = useCallback<AppContextValue['recordSubmission']>(
@@ -1343,13 +1499,17 @@ export function AppProvider({ children }: { children: ReactNode }) {
       authed,
       authMethod,
       theme,
+      studentScale,
+      studentReducedMotion,
       problems: exposedProblems,
       contests: exposedContests,
       solved,
+      learningPlanKey,
       favorites,
       submissions,
       registrations,
       teams,
+      teamApplications,
       notifications,
       adminRegistrations,
       logs,
@@ -1363,6 +1523,8 @@ export function AppProvider({ children }: { children: ReactNode }) {
       logout,
       registerAccount,
       setTheme,
+      setStudentScale,
+      setStudentReducedMotion,
       toggleTheme,
       toast,
       dismissToast,
@@ -1375,7 +1537,10 @@ export function AppProvider({ children }: { children: ReactNode }) {
       withdrawRegistration,
       updateProfile,
       createTeam,
+      updateTeamDetails,
       joinTeam,
+      applyToTeam,
+      reviewTeamApplication,
       leaveTeam,
       removeTeamMember,
       transferCaptain,
@@ -1384,6 +1549,7 @@ export function AppProvider({ children }: { children: ReactNode }) {
       markAllNotificationsRead,
       markNotificationRead,
       resetDemoData,
+      setLearningPlan,
       recordSubmission,
       addProblem,
       updateProblem,
@@ -1418,13 +1584,17 @@ export function AppProvider({ children }: { children: ReactNode }) {
       authed,
       authMethod,
       theme,
+      studentScale,
+      studentReducedMotion,
       exposedProblems,
       exposedContests,
       solved,
+      learningPlanKey,
       favorites,
       submissions,
       registrations,
       teams,
+      teamApplications,
       notifications,
       adminRegistrations,
       logs,
@@ -1438,6 +1608,8 @@ export function AppProvider({ children }: { children: ReactNode }) {
       logout,
       registerAccount,
       setTheme,
+      setStudentScale,
+      setStudentReducedMotion,
       toggleTheme,
       toast,
       dismissToast,
@@ -1450,7 +1622,10 @@ export function AppProvider({ children }: { children: ReactNode }) {
       withdrawRegistration,
       updateProfile,
       createTeam,
+      updateTeamDetails,
       joinTeam,
+      applyToTeam,
+      reviewTeamApplication,
       leaveTeam,
       removeTeamMember,
       transferCaptain,
@@ -1459,6 +1634,7 @@ export function AppProvider({ children }: { children: ReactNode }) {
       markAllNotificationsRead,
       markNotificationRead,
       resetDemoData,
+      setLearningPlan,
       recordSubmission,
       addProblem,
       updateProblem,
