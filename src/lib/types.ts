@@ -110,6 +110,8 @@ export interface Contest {
   scoring?: { penaltyMinutes: number; problemPoints: number }
   /** false 表示草稿，选手端不可见 */
   published?: boolean
+  /** 公开赛：学生可实时查看排行榜与他人提交；false 仅本人可见 */
+  isPublic?: boolean
   /** 草稿赛事的创建人 */
   createdBy?: string
   participantCount: number

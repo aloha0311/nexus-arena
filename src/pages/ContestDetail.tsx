@@ -113,6 +113,7 @@ export function ContestDetail() {
   const isTeam = contest.type === 'team'
   const problemsUnlocked = approved && status === 'live' || status === 'ended'
   const live = status === 'live' && approved
+  const isPublic = contest.isPublic ?? true
   const timeline = scheduleFocus(contest.schedule)
   const myTeams = isTeam ? teamsForContest(contest.id).filter((team) => team.members.some((member) => member.playerId === user.id)) : []
   const selectedTeam = myTeams.find((team) => team.id === teamId) ?? myTeams[0]
@@ -496,8 +497,10 @@ export function ContestDetail() {
                 <div className="flex items-center gap-2">
                   <Trophy className="h-4 w-4 text-amber" />
                   <div>
-                    <div className="text-[13px] font-medium text-ink">{live ? '实时排行榜' : '最终榜单'}</div>
-                    <div className="font-mono text-[9px] text-faint">{live ? 'LIVE STANDINGS · REFRESH 30S' : 'FINAL STANDINGS'}</div>
+                    <div className="text-[13px] font-medium text-ink">
+                      {!live ? '最终榜单' : isPublic ? '实时排行榜' : '我的实时排名'}
+                    </div>
+                    <div className="font-mono text-[9px] text-faint">{live ? (isPublic ? 'LIVE STANDINGS · REFRESH 30S' : 'PRIVATE · ONLY YOUR RANK') : 'FINAL STANDINGS'}</div>
                   </div>
                 </div>
                 <Badge tone={live ? 'rose' : 'neutral'} dot pulse={live}>{live ? 'LIVE' : 'FINAL'}</Badge>
@@ -510,7 +513,7 @@ export function ContestDetail() {
                 <span className="hidden text-right sm:block table-head">Rating</span>
               </div>
               <div className="divide-y divide-line">
-                {scoreboard.slice(0, 8).map((row) => (
+                {(isPublic ? scoreboard : scoreboard.filter((row) => row.isMe)).slice(0, 8).map((row) => (
                   <div key={row.handle} className={cn('grid grid-cols-[40px_1fr_70px_80px] items-center gap-3 px-5 py-2.5 sm:grid-cols-[48px_1fr_100px_80px_90px]', row.isMe && 'bg-brand/[0.06]')}>
                     <span className={cn('font-display text-[13px] font-semibold', row.rank === 1 ? 'text-amber' : row.rank === 2 ? 'text-[#CDD6E6]' : row.rank === 3 ? 'text-[#D8956B]' : 'text-faint')}>
                       {row.rank <= 3 ? <Medal className="h-4 w-4" /> : String(row.rank).padStart(2, '0')}

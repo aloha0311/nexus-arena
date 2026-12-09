@@ -97,6 +97,8 @@ export function ContestArena() {
   const status = contestStatusOf(contest)
   const registration = registrationOf(contest.id)
   const approved = registration?.status === 'approved' || registration?.status === 'completed'
+  // 非公开赛：学生不能实时查看他人榜单与提交
+  const isPublic = contest?.isPublic ?? true
   const registered = Boolean(registration)
   const paused = Boolean(contest.paused) && status !== 'ended'
   const live = status === 'live' && now < contest.endAt
@@ -378,8 +380,8 @@ export function ContestArena() {
       <Drawer
         open={boardOpen}
         onClose={() => setBoardOpen(false)}
-        title="实时排行榜"
-        description={`${contest.title} · 模拟数据，提交后自动重算你的名次`}
+        title={isPublic ? '实时排行榜' : '我的排名'}
+        description={isPublic ? `${contest.title} · 提交后自动重算你的名次` : `${contest.title} · 非公开赛，仅显示你的排名`}
         size="md"
       >
         <div className="p-4">
@@ -403,7 +405,7 @@ export function ContestArena() {
             <span className="table-head text-right">罚时</span>
           </div>
           <div className="divide-y divide-line">
-            {board.slice(0, 14).map((row) => (
+            {(isPublic ? board : board.filter((row) => row.isMe)).slice(0, 14).map((row) => (
               <div key={row.handle} className={cn('grid grid-cols-[40px_minmax(0,1fr)_50px_60px] items-center gap-2 px-2 py-2.5', row.isMe && 'rounded-lg bg-brand/[0.07]')}>
                 <span className={cn('font-display text-[12px] font-semibold', row.rank === 1 ? 'text-amber' : row.rank <= 3 ? 'text-[#D8956B]' : 'text-faint')}>{String(row.rank).padStart(2, '0')}</span>
                 <div className="flex min-w-0 items-center gap-2">
@@ -418,7 +420,11 @@ export function ContestArena() {
               </div>
             ))}
           </div>
-          <p className="mt-3 text-[9px] leading-4 text-faint">榜单为模拟数据，随你的 AC 提交与错误提交动态调整名次，不构成真实比赛结果。</p>
+          <p className="mt-3 text-[9px] leading-4 text-faint">
+            {isPublic
+              ? '榜单为模拟数据，随你的 AC 提交与错误提交动态调整名次，不构成真实比赛结果。'
+              : '非公开赛：仅展示你的排名，其他选手的榜单与提交在赛后统一公开。'}
+          </p>
         </div>
       </Drawer>
 
