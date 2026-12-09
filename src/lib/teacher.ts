@@ -155,6 +155,7 @@ export function normalizeContest(contest: Contest): Contest {
     ...contest,
     format: contest.format ?? (contest.tags.includes('IOI') ? 'ioi' : 'icpc'),
     published: contest.published ?? true,
+    isPublic: contest.isPublic ?? true,
     registerFrom: contest.registerFrom ?? contest.startAt - 7 * 86_400_000,
     allowIndividual: contest.allowIndividual ?? !isTeam,
     allowTeam: contest.allowTeam ?? isTeam,

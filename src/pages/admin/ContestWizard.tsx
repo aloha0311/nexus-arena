@@ -39,6 +39,7 @@ interface WizardForm {
   teamMin: number
   teamMax: number
   format: 'icpc' | 'ioi'
+  isPublic: boolean
   problemIds: number[]
   penaltyMinutes: number
   problemPoints: number
@@ -63,6 +64,7 @@ const emptyForm = (): WizardForm => {
     teamMin: 2,
     teamMax: 3,
     format: 'icpc',
+    isPublic: true,
     problemIds: [],
     penaltyMinutes: 20,
     problemPoints: 100,
@@ -86,6 +88,7 @@ const formOf = (contest: Contest): WizardForm => ({
   teamMin: contest.teamMin ?? 2,
   teamMax: contest.teamMax ?? 3,
   format: contest.format ?? 'icpc',
+  isPublic: contest.isPublic ?? true,
   problemIds: contest.problemIds,
   penaltyMinutes: contest.scoring?.penaltyMinutes ?? 20,
   problemPoints: contest.scoring?.problemPoints ?? 100,
@@ -183,6 +186,7 @@ export function ContestWizard({
       announcements: contest?.announcements ?? [],
       problemIds: form.problemIds,
       format: form.format,
+      isPublic: form.isPublic,
       allowIndividual: form.allowIndividual,
       allowTeam: form.allowTeam,
       scoring: { penaltyMinutes: form.penaltyMinutes, problemPoints: form.problemPoints },
@@ -321,9 +325,17 @@ export function ContestWizard({
             {errors.team && <p className="mt-1.5 text-[11px] text-rose">{errors.team}</p>}
           </div>
 
-          <Field label="报名人数上限" hint="留空或填 0 表示不限人数">
-            <Input type="number" min={0} value={form.capacity} onChange={(e) => patch({ capacity: Number(e.target.value) })} />
-          </Field>
+          <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+            <Field label="报名人数上限" hint="留空或填 0 表示不限人数">
+              <Input type="number" min={0} value={form.capacity} onChange={(e) => patch({ capacity: Number(e.target.value) })} />
+            </Field>
+            <Field label="赛事公开性" hint={form.isPublic ? '学生可实时查看排行榜与他人提交' : '学生只能查看自己的排名与提交'}>
+              <Select value={form.isPublic ? 'public' : 'private'} onChange={(e) => patch({ isPublic: e.target.value === 'public' })}>
+                <option value="public">公开赛</option>
+                <option value="private">非公开赛</option>
+              </Select>
+            </Field>
+          </div>
         </div>
       )}
 
@@ -437,6 +449,7 @@ export function ContestWizard({
               { l: '比赛时间', v: form.startAt ? new Date(form.startAt).toLocaleString('zh-CN') : '—' },
               { l: '报名窗口', v: `${form.registerBy ? new Date(form.registerBy).toLocaleString('zh-CN') : '—'} 截止` },
               { l: '报名方式', v: [form.allowIndividual ? '个人' : null, form.allowTeam ? `队伍 ${form.teamMin}–${form.teamMax} 人` : null].filter(Boolean).join(' / ') },
+              { l: '公开性', v: form.isPublic ? '公开赛' : '非公开赛' },
               { l: '题目', v: `${form.problemIds.length} 题` },
             ].map((item) => (
               <div key={item.l} className="rounded-lg border border-line bg-ghost px-2.5 py-2">
