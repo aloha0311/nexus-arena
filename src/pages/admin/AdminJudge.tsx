@@ -8,7 +8,7 @@ import { Badge } from '../../components/ui/Badge'
 import { Button } from '../../components/ui/Button'
 import { Field, Textarea } from '../../components/ui/Form'
 import { Modal } from '../../components/ui/Overlay'
-import { adminContestStatusLabel, adminContestStatusOf } from '../../lib/teacher'
+import { adminContestStatusLabel, adminContestStatusOf, contestFormatLabel } from '../../lib/teacher'
 
 export function AdminJudge() {
   const { judgeNodes, contests, can, visibleContestsFor, teacher, checkJudgeService, restoreJudgeNode, setContestPaused, toast } = useApp()
@@ -119,7 +119,7 @@ export function AdminJudge() {
                         {hit && <Badge tone="rose">受影响</Badge>}
                       </div>
                       <div className="mt-0.5 text-[10px] text-faint">
-                        {contest.format === 'ioi' ? 'IOI' : 'ICPC'} · {contest.problemIds.length} 题 · 已报名 {contest.participantCount} 人
+                        {contestFormatLabel[contest.format ?? 'icpc']} · {contest.problemIds.length} 题 · 已报名 {contest.participantCount} 人
                       </div>
                     </div>
                     {status === 'live' && mineIds.has(contest.id) && can('contest.control', { contestId: contest.id }) && (

@@ -51,6 +51,7 @@ import {
   seedJudgeNodes,
   seedTeachers,
 } from './teacher'
+import { savePreferredDirection } from './recommendations'
 
 export type ThemeMode = 'dark' | 'light'
 export type AuthMethod = 'password' | 'phone' | 'demo' | 'register' | 'demo-admin'
@@ -59,6 +60,7 @@ const STORAGE = {
   solved: 'nexus.solved.v1',
   favorites: 'nexus.favorites.v1',
   submissions: 'nexus.submissions.v1',
+  problemStats: 'nexus.problem-stats.v1',
   registrations: 'nexus.registrations.v1',
   teams: 'nexus.teams.v1',
   teamApplications: 'nexus.team-applications.v1',
@@ -326,6 +328,7 @@ interface AppContextValue extends AppState {
     problemTitle: string
     status: Verdict
     lang: Submission['lang']
+    code: string
     runtimeMs?: number
     memoryMb?: number
     contestId?: string
@@ -394,7 +397,14 @@ export function AppProvider({ children }: { children: ReactNode }) {
     name: readStorage('nexus.name', currentUser.name),
     handle: readStorage('nexus.handle', currentUser.handle),
   }))
-  const [problems, setProblems] = useState<Problem[]>(() => seedProblems.map((p) => ({ ...p, createdBy: (p as { createdBy?: string }).createdBy ?? 't1' })))
+  const [problems, setProblems] = useState<Problem[]>(() => {
+    const stats = readJson<Record<string, Pick<Problem, 'submissionCount' | 'solvedCount' | 'acceptance'>>>(STORAGE.problemStats, {})
+    return seedProblems.map((problem) => {
+      const saved = stats[problem.id]
+      const valid = saved && Number.isFinite(saved.submissionCount) && Number.isFinite(saved.solvedCount) && Number.isFinite(saved.acceptance)
+      return { ...problem, ...(valid ? saved : {}), createdBy: problem.createdBy ?? 't1' }
+    })
+  })
   const [contests, setContests] = useState<Contest[]>(() => seedContests.map(normalizeContest))
   const [solved, setSolved] = useState<number[]>(() => readJson<number[]>(STORAGE.solved, seedSolved))
   const [learningPlanKey, setLearningPlanKey] = useState<string | null>(() => readStorage('nexus.learning-plan.v1', 'graph') || null)
@@ -452,6 +462,13 @@ export function AppProvider({ children }: { children: ReactNode }) {
   useEffect(() => { writeJson(STORAGE.solved, solved) }, [solved])
   useEffect(() => { writeJson(STORAGE.favorites, favorites) }, [favorites])
   useEffect(() => { writeJson(STORAGE.submissions, submissions) }, [submissions])
+  useEffect(() => {
+    writeJson(STORAGE.problemStats, Object.fromEntries(problems.map((problem) => [problem.id, {
+      submissionCount: problem.submissionCount,
+      solvedCount: problem.solvedCount,
+      acceptance: problem.acceptance,
+    }])))
+  }, [problems])
   useEffect(() => { writeJson(STORAGE.teams, teams) }, [teams])
   useEffect(() => { writeJson(STORAGE.teamApplications, teamApplications) }, [teamApplications])
   useEffect(() => { writeJson(STORAGE.notifications, notifications) }, [notifications])
@@ -878,6 +895,12 @@ export function AppProvider({ children }: { children: ReactNode }) {
   const markAllNotificationsRead = useCallback(() => setNotifications((prev) => prev.map((item) => ({ ...item, read: true }))), [])
   const markNotificationRead = useCallback((id: string) => setNotifications((prev) => prev.map((item) => item.id === id ? { ...item, read: true } : item)), [])
   const resetDemoData = useCallback(() => {
+    try {
+      for (const key of Object.keys(window.localStorage)) {
+        if (key.startsWith('nexus.problem-forum.v1.')) window.localStorage.removeItem(key)
+      }
+    } catch { /* storage unavailable */ }
+    savePreferredDirection('')
     setSolved([])
     setFavorites([])
     setSubmissions([])
@@ -900,17 +923,30 @@ export function AppProvider({ children }: { children: ReactNode }) {
         status: input.status,
         lang: input.lang,
         timestamp: Date.now(),
+        code: input.code,
         runtimeMs: input.runtimeMs,
         memoryMb: input.memoryMb,
         contestId: input.contestId,
       }
       setSubmissions((prev) => [submission, ...prev])
+      const firstAccepted = input.status === 'Accepted' && !solved.includes(input.problemId)
+      setProblems((prev) => prev.map((problem) => {
+        if (problem.id !== input.problemId) return problem
+        const submissionCount = problem.submissionCount + 1
+        const solvedCount = (problem.solvedCount ?? Math.round(problem.submissionCount * problem.acceptance / 100)) + (firstAccepted ? 1 : 0)
+        return {
+          ...problem,
+          submissionCount,
+          solvedCount,
+          acceptance: Math.round(solvedCount / submissionCount * 100),
+        }
+      }))
       if (input.status === 'Accepted') {
         setSolved((prev) => (prev.includes(input.problemId) ? prev : [...prev, input.problemId]))
       }
       return submission
     },
-    [],
+    [solved],
   )
 
   const addProblem = useCallback(

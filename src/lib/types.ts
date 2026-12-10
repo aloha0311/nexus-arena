@@ -101,8 +101,8 @@ export interface Contest {
   /** 报名开始时间；缺省视为立即开放 */
   registerFrom?: number
   registerBy: number
-  /** 一期 OJ 赛制：ICPC 或 IOI */
-  format?: 'icpc' | 'ioi'
+  /** OJ 计分规则；ioi 用于兼容既有赛事。 */
+  format?: 'icpc' | 'unlimited' | 'ioi'
   /** 是否允许个人报名 / 队伍报名 */
   allowIndividual?: boolean
   allowTeam?: boolean
@@ -224,6 +224,8 @@ export interface Submission {
   status: Verdict
   lang: Lang
   timestamp: number
+  /** 提交当时的代码快照；旧演示记录可能没有。 */
+  code?: string
   runtimeMs?: number
   memoryMb?: number
   contestId?: string

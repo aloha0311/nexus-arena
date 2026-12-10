@@ -28,6 +28,7 @@ import {
   adminContestStatusLabel,
   adminContestStatusOf,
   buildResults,
+  contestFormatLabel,
   registrationWindowOf,
   sortResults,
   statusOfProblem,
@@ -53,7 +54,7 @@ type PanelKey = 'config' | 'registrations' | 'control' | 'results'
 
 export function AdminContestDetail() {
   const { id = '' } = useParams()
-  const { contests, problems, adminRegistrations, contestEvents, judgeNodes, can, visibleContestsFor, teacher, saveContest, setContestPaused, endContest, publishAnnouncement, reviewContestRegistration, bulkApproveContestRegistrations, toast } = useApp()
+  const { contests, problems, submissions, user, adminRegistrations, contestEvents, judgeNodes, can, visibleContestsFor, teacher, saveContest, setContestPaused, endContest, publishAnnouncement, reviewContestRegistration, bulkApproveContestRegistrations, toast } = useApp()
   const [params, setParams] = useSearchParams()
   const contest = contests.find((c) => c.id === id)
 
@@ -163,22 +164,22 @@ export function AdminContestDetail() {
   }
 
   const results = useMemo(
-    () => sortResults(buildResults(contest, adminRegistrations, contest.problemIds.length), contest.format ?? 'icpc'),
-    [contest, adminRegistrations],
+    () => sortResults(buildResults(contest, adminRegistrations, contest.problemIds.length, { handle: user.handle, submissions }), contest.format ?? 'icpc'),
+    [contest, adminRegistrations, submissions, user.handle],
   )
 
   const exportResults = () => {
-    const header = ['排名', '名称', '学号/handle', '学校', ...contest.problemIds.map((_, i) => String.fromCharCode(65 + i)), contest.format === 'ioi' ? '总分' : '通过数', contest.format === 'ioi' ? '' : '罚时'].filter(Boolean).join(',')
+    const header = ['排名', '名称', '学号/handle', '学校', ...contest.problemIds.map((_, i) => String.fromCharCode(65 + i)), contest.format === 'ioi' ? '总分' : '通过数', contest.format === 'icpc' || !contest.format ? '罚时' : ''].filter(Boolean).join(',')
     const rows = results
-      .map((r, i) =>
+      .map((r) =>
         [
-          i + 1,
+          r.rank,
           r.name,
           r.handle,
           r.school,
           ...contest.problemIds.map((_, idx) => (contest.format === 'ioi' ? r.problemScores[idx] : r.problemSolved[idx] ? '+' : '–')),
           contest.format === 'ioi' ? r.score : r.solved,
-          contest.format === 'ioi' ? '' : r.penalty,
+          contest.format === 'icpc' || !contest.format ? r.penalty : '',
         ]
           .filter((v) => v !== '')
           .join(','),
@@ -207,7 +208,7 @@ export function AdminContestDetail() {
         </Link>
         <span className="text-faint">/</span>
         <Badge tone={statusTone[status]} dot pulse={status === 'live'}>{adminContestStatusLabel[status]}</Badge>
-        <Badge tone="neutral">{isCtf ? 'CTF' : contest.format === 'ioi' ? 'IOI' : 'ICPC'}</Badge>
+        <Badge tone="neutral">{isCtf ? 'CTF' : contestFormatLabel[contest.format ?? 'icpc']}</Badge>
         <Badge tone="neutral">{registrationWindowOf(contest)}</Badge>
       </div>
 
@@ -281,7 +282,7 @@ export function AdminContestDetail() {
                   { l: '比赛时间', v: `${fmtDateTime(contest.startAt)} – ${fmtTime(contest.endAt)}` },
                   { l: '报名时间', v: `${fmtDateTime(contest.registerFrom ?? contest.startAt)} 起 · ${fmtDateTime(contest.registerBy)} 截止` },
                   { l: '报名规则', v: [contest.allowIndividual ? '个人报名' : null, contest.allowTeam ? `队伍报名（${contest.teamMin ?? 2}–${contest.teamMax ?? 3} 人）` : null].filter(Boolean).join(' / ') || '—' },
-                  { l: '赛制', v: contest.format === 'ioi' ? 'IOI · 子任务得分求和' : `ICPC · 罚时 ${contest.scoring?.penaltyMinutes ?? 20} 分钟/次` },
+                  { l: '赛制', v: contest.format === 'ioi' ? 'IOI · 子任务得分求和' : contest.format === 'unlimited' ? '无限提交制 · 错误不罚时，按通过题数排名' : `ACM 扣分制 · 错误提交罚时 ${contest.scoring?.penaltyMinutes ?? 20} 分钟/次` },
                   { l: '报名人数', v: `${fmtNum(contest.participantCount)}${contest.capacity ? ` / ${fmtNum(contest.capacity)}` : ''}` },
                   { l: '主办组织', v: contest.organizer },
                 ].map((item) => (
@@ -297,7 +298,7 @@ export function AdminContestDetail() {
             <Panel className="overflow-hidden">
               <div className="flex items-center justify-between border-b border-line px-4 py-3">
                 <div className="text-[12.5px] font-semibold text-ink">赛事题目 · {contestProblems.length}</div>
-                <span className="text-[10.5px] text-faint">赛制：{contest.format === 'ioi' ? 'IOI' : 'ICPC'}</span>
+                <span className="text-[10.5px] text-faint">赛制：{contestFormatLabel[contest.format ?? 'icpc']}</span>
               </div>
               <div className="divide-y divide-line">
                 {contestProblems.map((p, i) => (
@@ -584,7 +585,7 @@ export function AdminContestDetail() {
         <div className="space-y-4">
           <div className="flex flex-wrap items-center justify-between gap-2">
             <div className="text-[11.5px] text-muted">
-              依据已通过报名的参赛名额生成，{contest.format === 'ioi' ? '按题目得分求和排名' : '按通过题数与罚时排名'}。
+              依据已通过报名的参赛名额生成，{contest.format === 'ioi' ? '按题目得分求和排名' : contest.format === 'unlimited' ? '按通过题数排名，同题数并列' : '按通过题数与罚时排名，同题数同罚时并列'}。
             </div>
             <Button variant="secondary" size="sm" className="h-9" onClick={exportResults} disabled={!(mine && can('contest.results', { contestId: contest.id }))}>
               <Download className="h-3.5 w-3.5" /> 导出成绩
@@ -600,12 +601,12 @@ export function AdminContestDetail() {
                     <span key={i} className="w-12 text-center table-head">{String.fromCharCode(65 + i)}</span>
                   ))}
                   <span className="w-16 text-center table-head">{contest.format === 'ioi' ? '总分' : '通过'}</span>
-                  {contest.format !== 'ioi' && <span className="w-16 text-center table-head">罚时</span>}
+                  {(contest.format === 'icpc' || !contest.format) && <span className="w-16 text-center table-head">罚时</span>}
                 </div>
                 <div className="divide-y divide-line">
-                  {results.map((row, i) => (
+                  {results.map((row) => (
                     <div key={row.key} className="flex items-center gap-3 px-4 py-2.5">
-                      <span className={cn('w-10 font-display text-[12px] font-semibold', i < 3 ? 'text-brand' : 'text-faint')}>{i + 1}</span>
+                      <span className={cn('w-10 font-display text-[12px] font-semibold', row.rank <= 3 ? 'text-brand' : 'text-faint')}>{row.rank}</span>
                       <div className="min-w-0 flex-1">
                         <div className="truncate text-[11.5px] text-ink">{row.name}</div>
                         <div className="truncate text-[9.5px] text-faint">{row.school} · {row.type === 'team' ? '队伍' : '个人'}</div>
@@ -620,7 +621,7 @@ export function AdminContestDetail() {
                         </span>
                       ))}
                       <span className="w-16 text-center font-mono text-[11px] text-ink">{contest.format === 'ioi' ? row.score : row.solved}</span>
-                      {contest.format !== 'ioi' && <span className="w-16 text-center font-mono text-[10.5px] text-muted">{row.penalty}</span>}
+                      {(contest.format === 'icpc' || !contest.format) && <span className="w-16 text-center font-mono text-[10.5px] text-muted">{row.penalty}</span>}
                     </div>
                   ))}
                   {results.length === 0 && <div className="px-4 py-12 text-center text-[11.5px] text-faint">暂无已通过报名的参赛者。</div>}

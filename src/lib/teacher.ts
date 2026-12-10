@@ -7,9 +7,11 @@ import type {
   JudgeNodeStatus,
   PermissionKey,
   Problem,
+  Submission,
   Teacher,
 } from './types'
 import { hashString, mulberry32 } from './utils'
+import { scoreContestSubmissions } from './score'
 
 /**
  * 教师端一期数据与规则。
@@ -146,7 +148,7 @@ export function registrationWindowOf(contest: Contest, now = Date.now()): Regist
   return '已截止'
 }
 
-export const contestFormatLabel = { icpc: 'ICPC', ioi: 'IOI' } as const
+export const contestFormatLabel = { icpc: 'ACM 扣分制', unlimited: '无限提交制', ioi: 'IOI' } as const
 
 /** 历史赛事缺少显式配置时，按 ICPC 个人赛补全。 */
 export function normalizeContest(contest: Contest): Contest {
@@ -165,7 +167,7 @@ export function normalizeContest(contest: Contest): Contest {
 }
 
 export interface TeacherContest extends Contest {
-  format: 'icpc' | 'ioi'
+  format: NonNullable<Contest['format']>
   published: boolean
   registerFrom: number
   allowIndividual: boolean
@@ -211,6 +213,7 @@ export const seedContestEvents: ContestEvent[] = [
 /** ---------------- 榜单 ---------------- */
 
 export interface ResultRow {
+  rank: number
   key: string
   name: string
   handle: string
@@ -225,12 +228,13 @@ export interface ResultRow {
 
 /**
  * 按已通过报名的选手生成成绩榜。
- * ICPC：通过数 + 罚时；IOI：每题得分之和。
+ * ACM：通过数 + 罚时；无限提交：通过数；历史 IOI：每题得分之和。
  */
 export function buildResults(
   contest: Contest,
   registrations: AdminRegistration[],
   problemCount: number,
+  actual?: { handle: string; submissions: Submission[] },
 ): ResultRow[] {
   const approved = registrations.filter((r) => r.contestId === contest.id && r.status === '已通过')
   const byTeam = new Map<string, AdminRegistration[]>()
@@ -248,12 +252,36 @@ export function buildResults(
       if (seenTeams.has(r.team!)) return
       seenTeams.add(r.team!)
       const members = byTeam.get(r.team!) ?? []
-      rows.push(resultRow(contest, r.team!, members.map((m) => m.handle).join(' '), r.school, 'team', problemCount, r.id))
+      rows.push(actual && members.some((member) => member.handle === actual.handle)
+        ? actualResultRow(contest, r.team!, members.map((m) => m.handle).join(' '), r.school, 'team', r.id, actual.submissions)
+        : resultRow(contest, r.team!, members.map((m) => m.handle).join(' '), r.school, 'team', problemCount, r.id))
       return
     }
-    rows.push(resultRow(contest, r.name, r.handle, r.school, 'individual', problemCount, r.id))
+    rows.push(actual?.handle === r.handle
+      ? actualResultRow(contest, r.name, r.handle, r.school, 'individual', r.id, actual.submissions)
+      : resultRow(contest, r.name, r.handle, r.school, 'individual', problemCount, r.id))
   })
   return rows
+}
+
+function actualResultRow(
+  contest: Contest,
+  name: string,
+  handle: string,
+  school: string,
+  type: 'individual' | 'team',
+  key: string,
+  submissions: Submission[],
+): ResultRow {
+  const contestSubmissions = submissions.filter((s) => s.contestId === contest.id)
+  const problemSolved = contest.problemIds.map((id) => contestSubmissions.some((s) => s.problemId === id && s.status === 'Accepted'))
+  const problemScores = problemSolved.map((solved) => solved ? contest.scoring?.problemPoints ?? 100 : 0)
+  const { solved, penalty } = scoreContestSubmissions(contest, contestSubmissions)
+  return {
+    rank: 0, key, name, handle, school, type, solved, penalty,
+    score: problemScores.reduce((sum, points) => sum + points, 0),
+    problemScores, problemSolved,
+  }
 }
 
 function resultRow(
@@ -283,11 +311,12 @@ function resultRow(
       problemSolved.push(ok)
       if (ok) {
         solved += 1
-        penalty += Math.round(15 + rand() * 150) + Math.floor(rand() * 3) * 20
+        if (contest.format !== 'unlimited') penalty += Math.round(15 + rand() * 150) + Math.floor(rand() * 3) * (contest.scoring?.penaltyMinutes ?? 20)
       }
     }
   }
   return {
+    rank: 0,
     key: seedKey,
     name,
     handle,
@@ -301,11 +330,20 @@ function resultRow(
   }
 }
 
-export function sortResults(rows: ResultRow[], format: 'icpc' | 'ioi'): ResultRow[] {
+export function sortResults(rows: ResultRow[], format: NonNullable<Contest['format']>): ResultRow[] {
   const sorted = [...rows].sort((a, b) =>
-    format === 'ioi' ? b.score - a.score || a.penalty - b.penalty : b.solved - a.solved || a.penalty - b.penalty,
+    (format === 'ioi' ? b.score - a.score || a.penalty - b.penalty : format === 'unlimited' ? b.solved - a.solved : b.solved - a.solved || a.penalty - b.penalty)
+    || a.handle.localeCompare(b.handle),
   )
-  return sorted
+  let rank = 0
+  return sorted.map((row, index) => {
+    const previous = sorted[index - 1]
+    const tied = previous && (format === 'ioi'
+      ? previous.score === row.score && previous.penalty === row.penalty
+      : previous.solved === row.solved && (format === 'unlimited' || previous.penalty === row.penalty))
+    if (!tied) rank = index + 1
+    return { ...row, rank }
+  })
 }
 
 /** ---------------- 批量导入 ---------------- */

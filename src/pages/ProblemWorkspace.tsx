@@ -6,6 +6,7 @@ import {
   CheckCircle2,
   ChevronLeft,
   ChevronRight,
+  Copy,
   History,
   List,
   Sparkles,
@@ -14,7 +15,7 @@ import {
 import { useApp } from '../lib/store'
 import { relTime, cn, fmtNum, langMeta, verdictMeta } from '../lib/utils'
 import { starterCode } from '../lib/code'
-import type { Lang } from '../lib/types'
+import type { Lang, Submission } from '../lib/types'
 import { Badge, DifficultyBadge, VerdictBadge } from '../components/ui/Badge'
 import { Button } from '../components/ui/Button'
 import { Tabs } from '../components/ui/Tabs'
@@ -22,20 +23,21 @@ import { EmptyState, Panel } from '../components/ui/Panel'
 import { Markdown } from '../components/ui/Markdown'
 import { ToastHost } from '../components/ui/Toast'
 import { ProblemStatement } from '../components/solver/ProblemStatement'
+import { ProblemForum } from '../components/solver/ProblemForum'
 import { EditorConsole } from '../components/solver/EditorConsole'
 import { AiAssistantDrawer } from '../components/solver/AiAssistantDrawer'
 import { Logo } from '../components/layout/Logo'
 
-type LeftTab = 'statement' | 'editorial' | 'submissions'
+type LeftTab = 'statement' | 'editorial' | 'forum' | 'submissions'
 
 export function ProblemWorkspace() {
   const { id } = useParams()
-  const { problems, submissions, isSolved } = useApp()
+  const { problems, submissions, isSolved, toast } = useApp()
   const navigate = useNavigate()
   const problem = problems.find((p) => p.id === Number(id))
   const [lang, setLang] = useState<Lang>('c')
   const [code, setCode] = useState(starterCode.c)
-  const [leftTab, setLeftTab] = useState<LeftTab>('statement')
+  const [leftTab, setLeftTab] = useState<LeftTab>(new URLSearchParams(window.location.search).get('forum') === '1' ? 'forum' : 'statement')
   const [mobileView, setMobileView] = useState<'statement' | 'code' | 'result'>('statement')
   const [aiOpen, setAiOpen] = useState(false)
   const [draftSaved, setDraftSaved] = useState(false)
@@ -73,10 +75,14 @@ export function ProblemWorkspace() {
     }
     setCode(restored || starterCode[lang])
     setDraftSaved(Boolean(restored))
-    setLeftTab('statement')
-    setMobileView('statement')
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [problem?.id, lang])
+
+  useEffect(() => {
+    setLeftTab(new URLSearchParams(window.location.search).get('forum') === '1' ? 'forum' : 'statement')
+    setMobileView('statement')
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [problem?.id])
 
   useEffect(() => {
     if (!problem) return
@@ -125,6 +131,32 @@ export function ProblemWorkspace() {
   const openEditorial = () => {
     setLeftTab('editorial')
     setMobileView('statement')
+  }
+
+  const openForum = () => {
+    setLeftTab('forum')
+    setMobileView('statement')
+  }
+
+  const copySubmission = async (submission: Submission, codeOnly: boolean) => {
+    const text = codeOnly
+      ? submission.code
+      : [
+          `题目：${submission.problemTitle} (#${submission.problemId})`,
+          `评测结果：${verdictMeta[submission.status].label}`,
+          `语言：${langMeta[submission.lang].label}`,
+          `提交时间：${new Date(submission.timestamp).toLocaleString('zh-CN')}`,
+          submission.runtimeMs !== undefined ? `运行时间：${submission.runtimeMs} ms` : null,
+          submission.memoryMb !== undefined ? `内存占用：${submission.memoryMb} MB` : null,
+          submission.code ? `\n提交代码：\n${submission.code}` : null,
+        ].filter(Boolean).join('\n')
+    if (!text) return
+    try {
+      await navigator.clipboard.writeText(text)
+      toast('success', codeOnly ? '提交代码已复制' : '提交记录已复制')
+    } catch {
+      toast('error', '复制失败', '请检查浏览器的剪贴板权限。')
+    }
   }
 
   return (
@@ -203,6 +235,7 @@ export function ProblemWorkspace() {
               tabs={[
                 { key: 'statement', label: '题目描述' },
                 { key: 'editorial', label: '官方题解' },
+                { key: 'forum', label: '题目论坛' },
                 { key: 'submissions', label: '提交记录', count: problemSubmissions.length },
               ]}
               value={leftTab}
@@ -215,9 +248,11 @@ export function ProblemWorkspace() {
                 problem={problem}
                 practice
                 onOpenEditorial={openEditorial}
-                onOpenSolutions={() => {}}
+                onOpenSolutions={openForum}
               />
             )}
+
+            {leftTab === 'forum' && <ProblemForum problemId={problem.id} solved={isSolved(problem.id)} />}
 
             {leftTab === 'editorial' && (
               <div className="p-5 sm:p-6">
@@ -291,20 +326,36 @@ export function ProblemWorkspace() {
                     </div>
                     <div className="divide-y divide-line">
                       {problemSubmissions.map((s) => (
-                        <div key={s.id} className="grid grid-cols-[1fr_64px_70px_56px] items-center gap-2 px-3 py-2.5">
-                          <div className="flex items-center gap-2">
-                            <VerdictBadge status={s.status} />
-                            <span className="hidden text-[10px] text-muted sm:inline">{verdictMeta[s.status].label}</span>
+                        <div key={s.id} className="px-3 py-2.5">
+                          <div className="grid grid-cols-[1fr_64px_70px_56px] items-center gap-2">
+                            <div className="flex items-center gap-2">
+                              <VerdictBadge status={s.status} />
+                              <span className="hidden text-[10px] text-muted sm:inline">{verdictMeta[s.status].label}</span>
+                            </div>
+                            <span className="font-mono text-[9.5px] text-muted">{langMeta[s.lang].label.split(' ')[0]}</span>
+                            <span className="text-right font-mono text-[9.5px] text-faint">{s.runtimeMs ? `${s.runtimeMs}ms` : '—'}</span>
+                            <span className="text-right font-mono text-[9px] text-faint">{relTime(s.timestamp)}</span>
                           </div>
-                          <span className="font-mono text-[9.5px] text-muted">{langMeta[s.lang].label.split(' ')[0]}</span>
-                          <span className="text-right font-mono text-[9.5px] text-faint">{s.runtimeMs ? `${s.runtimeMs}ms` : '—'}</span>
-                          <span className="text-right font-mono text-[9px] text-faint">{relTime(s.timestamp)}</span>
+                          <div className="mt-2 flex items-center gap-2 text-[10px]">
+                            <button type="button" onClick={() => copySubmission(s, false)} className="inline-flex items-center gap-1 text-brand-300 transition hover:text-ink" title="复制评测结果和已保存的代码">
+                              <Copy className="h-3 w-3" /> 复制记录
+                            </button>
+                            <button type="button" onClick={() => copySubmission(s, true)} disabled={!s.code} className="inline-flex items-center gap-1 text-muted transition hover:text-ink disabled:cursor-not-allowed disabled:opacity-40" title={s.code ? '只复制这次提交的代码' : '这条旧记录没有保存代码'}>
+                              <Copy className="h-3 w-3" /> 复制代码
+                            </button>
+                            {!s.code && <span className="text-faint">代码未保存</span>}
+                          </div>
+                          {s.code && (
+                            <details className="mt-2 text-[10px] text-muted">
+                              <summary className="w-fit cursor-pointer hover:text-ink">查看提交代码</summary>
+                              <pre className="mt-2 max-h-56 overflow-auto rounded-md bg-ghost p-3 font-mono text-[10px] leading-5 text-ink">{s.code}</pre>
+                            </details>
+                          )}
                         </div>
                       ))}
                     </div>
                   </div>
                 )}
-                <p className="mt-3 text-[9px] leading-4 text-faint">提交记录仅保存在当前演示会话，刷新页面会恢复预置数据。</p>
               </div>
             )}
           </div>

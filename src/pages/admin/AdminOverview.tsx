@@ -18,6 +18,7 @@ import { Countdown, CountdownCells, useNow } from '../../components/ui/Countdown
 import {
   adminContestStatusLabel,
   adminContestStatusOf,
+  contestFormatLabel,
   permissionLabel,
   permissionScope,
   problemStatusLabel,
@@ -298,7 +299,7 @@ export function AdminOverview() {
                     <div className="flex items-center gap-2">
                       <Badge tone={statusTone[status]} dot pulse={status === 'live'}>{adminContestStatusLabel[status]}</Badge>
                       <span className="text-[10.5px] text-faint">
-                        {contest.format === 'ioi' ? 'IOI' : 'ICPC'} · {contest.problemIds.length} 题 · {registrationWindowOf(contest)}
+                        {contestFormatLabel[contest.format ?? 'icpc']} · {contest.problemIds.length} 题 · {registrationWindowOf(contest)}
                       </span>
                     </div>
                     <div className="mt-1 truncate text-[13.5px] font-semibold text-ink transition group-hover:text-brand">

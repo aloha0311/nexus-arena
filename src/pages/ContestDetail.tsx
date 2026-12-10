@@ -1,7 +1,6 @@
 import { useEffect, useMemo, useState } from 'react'
 import { Link, useNavigate, useParams, useSearchParams } from 'react-router-dom'
 import {
-  AlertCircle,
   ArrowLeft,
   Building2,
   CalendarClock,
@@ -23,6 +22,7 @@ import {
 } from 'lucide-react'
 import { useApp } from '../lib/store'
 import { buildContestBoard } from '../lib/score'
+import { contestFormatLabel } from '../lib/teacher'
 import { teams } from '../lib/data'
 import type { Contest } from '../lib/types'
 import {
@@ -85,7 +85,7 @@ export function ContestDetail() {
   }, [isPreview, searchParams, contest, isRegistered, registration?.status])
 
   const scoreboard = useMemo(
-    () => (contest ? buildContestBoard(contest.id, submissions, user) : []),
+    () => (contest ? buildContestBoard(contest, submissions, user) : []),
     [contest, submissions, user],
   )
   const myRow = scoreboard.find((r) => r.isMe)
@@ -334,11 +334,6 @@ export function ContestDetail() {
                 赛中报名截止 {fmtDateTime(contest.registerBy)}。之后报名关闭，但仍可赛后补题。
               </div>
             )}
-            {!registered && status !== 'ended' && (
-              <div className="flex items-center gap-1.5 text-[9.5px] text-white/35">
-                <AlertCircle className="h-3 w-3" /> 演示环境，报名不涉及真实身份
-              </div>
-            )}
           </div>
         </div>
       </ContestCover>
@@ -423,12 +418,6 @@ export function ContestDetail() {
                     </li>
                   ))}
                 </ol>
-                <div className="mt-4 flex items-start gap-2 rounded-xl border border-amber/15 bg-amber/[0.05] px-3.5 py-2.5">
-                  <AlertCircle className="mt-0.5 h-3.5 w-3.5 shrink-0 text-amber" />
-                  <p className="text-[11px] leading-5 text-amber/90">
-                    这是原型演示环境：评测结果与排名由前端模拟，报名、组队与提交仅保存在当前会话，不会产生真实赛事记录。
-                  </p>
-                </div>
               </Panel>
 
 
@@ -505,16 +494,16 @@ export function ContestDetail() {
                 </div>
                 <Badge tone={live ? 'rose' : 'neutral'} dot pulse={live}>{live ? 'LIVE' : 'FINAL'}</Badge>
               </div>
-              <div className="grid grid-cols-[40px_1fr_70px_80px] gap-3 border-b border-line px-5 py-2.5 text-[10px] text-faint sm:grid-cols-[48px_1fr_100px_80px_90px]">
+              <div className={cn('grid gap-3 border-b border-line px-5 py-2.5 text-[10px] text-faint', contest.format === 'unlimited' ? 'grid-cols-[40px_1fr_70px] sm:grid-cols-[48px_1fr_100px_90px]' : 'grid-cols-[40px_1fr_70px_80px] sm:grid-cols-[48px_1fr_100px_80px_90px]')}>
                 <span className="table-head">排名</span>
                 <span className="table-head">选手</span>
                 <span className="table-head">通过</span>
-                <span className="table-head text-right">罚时</span>
+                {contest.format !== 'unlimited' && <span className="table-head text-right">罚时</span>}
                 <span className="hidden text-right sm:block table-head">Rating</span>
               </div>
               <div className="divide-y divide-line">
                 {(isPublic ? scoreboard : scoreboard.filter((row) => row.isMe)).slice(0, 8).map((row) => (
-                  <div key={row.handle} className={cn('grid grid-cols-[40px_1fr_70px_80px] items-center gap-3 px-5 py-2.5 sm:grid-cols-[48px_1fr_100px_80px_90px]', row.isMe && 'bg-brand/[0.06]')}>
+                  <div key={row.handle} className={cn('grid items-center gap-3 px-5 py-2.5', contest.format === 'unlimited' ? 'grid-cols-[40px_1fr_70px] sm:grid-cols-[48px_1fr_100px_90px]' : 'grid-cols-[40px_1fr_70px_80px] sm:grid-cols-[48px_1fr_100px_80px_90px]', row.isMe && 'bg-brand/[0.06]')}>
                     <span className={cn('font-display text-[13px] font-semibold', row.rank === 1 ? 'text-amber' : row.rank === 2 ? 'text-[#CDD6E6]' : row.rank === 3 ? 'text-[#D8956B]' : 'text-faint')}>
                       {row.rank <= 3 ? <Medal className="h-4 w-4" /> : String(row.rank).padStart(2, '0')}
                     </span>
@@ -526,11 +515,14 @@ export function ContestDetail() {
                       </div>
                     </div>
                     <span className="font-mono text-[12px] text-green">{row.solved}</span>
-                    <span className="text-right font-mono text-[11px] text-muted">{row.penalty}</span>
+                    {contest.format !== 'unlimited' && <span className="text-right font-mono text-[11px] text-muted">{row.penalty}</span>}
                     <span className="hidden text-right font-mono text-[11px] text-faint sm:block">{2300 + ((row.hue * 7) % 500)}</span>
                   </div>
                 ))}
               </div>
+              <p className="border-t border-line px-5 py-2 text-[10px] text-faint">
+                {contest.format === 'unlimited' ? '按通过题数排名，同题数并列；错误提交不罚时。' : '按通过题数、罚时排名；同题数同罚时并列。'}
+              </p>
               <div className="flex items-center justify-between border-t border-line bg-ghost px-5 py-3">
                 <div className="flex items-center gap-2">
                   <RankSigil rating={user.rating} size={24} showTier={false} glow={false} />
@@ -588,7 +580,7 @@ export function ContestDetail() {
               </div>
               <div className="flex justify-between gap-3">
                 <dt className="text-faint">赛制</dt>
-                <dd className="text-right text-muted">ICPC · 按题数与罚时</dd>
+                <dd className="text-right text-muted">{contestFormatLabel[contest.format ?? 'icpc']}</dd>
               </div>
               <div className="flex justify-between gap-3">
                 <dt className="text-faint">报名截止</dt>
@@ -822,7 +814,7 @@ export function ContestDetail() {
             <div className="mb-1 font-medium text-ink">参赛确认</div>
             <ul className="space-y-1">
               <li>· 比赛时间：{fmtDateTime(contest.startAt)} – {fmtTime(contest.endAt)}</li>
-              <li>· 赛制：{typeMeta.label} · ICPC 排名</li>
+              <li>· 赛制：{typeMeta.label} · {contestFormatLabel[contest.format ?? 'icpc']}</li>
               <li>· 报名方式：{contest.registrationMode === 'manual' ? '提交后等待审核' : '提交后直接通过'}</li>
               {isTeam && <li>· 团队报名由队长提交，审核结果适用于整支队伍。</li>}
               {isSimulation && (
@@ -847,9 +839,6 @@ export function ContestDetail() {
             </div>
           )}
 
-          <p className="text-[10px] leading-5 text-faint">
-            这是原型演示：报名会立即反映在你的赛程与后台报名列表中，刷新页面后重置。
-          </p>
         </div>
       </Modal>
     </div>

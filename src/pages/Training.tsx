@@ -15,6 +15,7 @@ import {
 import { useApp } from '../lib/store'
 import { userAbility, weeklyActivity } from '../lib/data'
 import { planById, planProgress, trainingPlans } from '../lib/training'
+import { savePreferredDirection } from '../lib/recommendations'
 import { cn, fmtNum } from '../lib/utils'
 import { PageHeader, Panel, Progress, SectionTitle } from '../components/ui/Panel'
 import { Badge, DifficultyBadge } from '../components/ui/Badge'
@@ -27,6 +28,13 @@ const abilityToPlan: Record<string, string> = {
   图论: 'graph',
   动态规划: 'dp',
   数据结构: 'ds',
+}
+
+const planDirection: Record<string, string> = {
+  graph: '图论',
+  dp: '动态规划',
+  ds: '数据结构',
+  basics: '数组与字符串',
 }
 
 export function Training() {
@@ -48,6 +56,7 @@ export function Training() {
   const selectPlan = (key: string) => {
     setActiveKey(key)
     setLearningPlan(key)
+    if (planDirection[key]) savePreferredDirection(planDirection[key])
     setParams({ plan: key }, { replace: true })
   }
 

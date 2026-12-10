@@ -15,6 +15,7 @@ import {
   ChevronUp,
   Clock3,
   Code2,
+  Copy,
   FileWarning,
   History,
   Minus,
@@ -189,6 +190,7 @@ export function EditorConsole({
           problemTitle: problem.title,
           status: result.status,
           lang,
+          code,
           runtimeMs: result.runtimeMs,
           memoryMb: result.memoryMb,
           contestId,
@@ -218,6 +220,15 @@ export function EditorConsole({
   const statusMeta = judgeResult ? verdictStyles[judgeResult.status] ?? verdictStyles['Wrong Answer'] : null
   const StatusIcon = statusMeta?.icon
   const judging = judgeState === 'pending' || judgeState === 'judging'
+
+  const copyCurrentCode = async () => {
+    try {
+      await navigator.clipboard.writeText(code)
+      toast('success', '代码已复制', '可粘贴到分析工具中。')
+    } catch {
+      toast('error', '复制失败', '请检查浏览器的剪贴板权限。')
+    }
+  }
 
   useEffect(() => {
     const handler = (event: KeyboardEvent) => {
@@ -259,6 +270,9 @@ export function EditorConsole({
         </div>
 
         <div className="flex items-center gap-1.5">
+          <button onClick={copyCurrentCode} disabled={!code.trim()} className="rounded-lg p-2 text-faint transition hover:bg-ghost-strong hover:text-ink disabled:opacity-30" title="复制当前代码" aria-label="复制当前代码">
+            <Copy className="h-3.5 w-3.5" />
+          </button>
           <button onClick={() => setResetOpen(true)} className="rounded-lg p-2 text-faint transition hover:bg-ghost-strong hover:text-ink" title="恢复模板代码" aria-label="恢复模板代码">
             <RotateCcw className="h-3.5 w-3.5" />
           </button>
@@ -271,7 +285,7 @@ export function EditorConsole({
           <Button size="sm" variant="secondary" className="h-8 px-2.5" onClick={handleRun} loading={running} title="用当前代码运行题目示例，输出为示例回放">
             <Play className="h-3.5 w-3.5" /> 运行样例
           </Button>
-          <Button size="sm" variant="primary" className="h-8 px-3" onClick={handleSubmit} loading={judging} disabled={submitDisabled} title={submitDisabled ? submitBlockedReason : '提交到演示判题器，走完整评测流程'}>
+          <Button size="sm" variant="primary" className="h-8 px-3" onClick={handleSubmit} loading={judging} disabled={submitDisabled} title={submitDisabled ? submitBlockedReason : '提交评测'}>
             <Upload className="h-3.5 w-3.5" /> {judging ? '评测中' : submitDisabled ? '已暂停' : '提交评测'}
           </Button>
         </div>

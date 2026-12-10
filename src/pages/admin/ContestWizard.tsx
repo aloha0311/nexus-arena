@@ -6,7 +6,7 @@ import { Button } from '../../components/ui/Button'
 import { Checkbox, Field, Input, Select, Textarea } from '../../components/ui/Form'
 import { Modal } from '../../components/ui/Overlay'
 import { useApp } from '../../lib/store'
-import { normalizeContest, statusOfProblem } from '../../lib/teacher'
+import { contestFormatLabel, normalizeContest, statusOfProblem } from '../../lib/teacher'
 
 const covers = ['nebula', 'circuit', 'aurora', 'solar', 'pulse', 'eclipse']
 const typeLabels = { individual: '个人赛', team: '团队赛' } as const
@@ -38,7 +38,7 @@ interface WizardForm {
   allowTeam: boolean
   teamMin: number
   teamMax: number
-  format: 'icpc' | 'ioi'
+  format: NonNullable<Contest['format']>
   isPublic: boolean
   problemIds: number[]
   penaltyMinutes: number
@@ -134,6 +134,7 @@ export function ContestWizard({
     }
     if (target === 2) {
       if (form.problemIds.length === 0) next.problems = '必须配置至少一道比赛题目'
+      if (form.format === 'icpc' && (!Number.isFinite(form.penaltyMinutes) || form.penaltyMinutes < 0)) next.scoring = '错误提交罚时不能为负数'
       if (form.format === 'ioi' && form.problemPoints <= 0) next.scoring = 'IOI 每题总分必须大于 0'
     }
     setErrors(next)
@@ -176,7 +177,7 @@ export function ContestWizard({
       teamMin: form.allowTeam ? form.teamMin : undefined,
       teamMax: form.allowTeam ? form.teamMax : undefined,
       cover: contest?.cover ?? covers[Math.floor(Math.random() * covers.length)],
-      tags: [typeLabels[type], form.format === 'ioi' ? 'IOI' : 'ICPC'],
+      tags: [typeLabels[type], form.format === 'ioi' ? 'IOI' : form.format === 'unlimited' ? '无限提交' : 'ACM'],
       description: form.description.trim() || '由教师工作台创建的赛事。',
       rules: form.rules.split('\n').map((s) => s.trim()).filter(Boolean),
       schedule: [
@@ -342,21 +343,22 @@ export function ContestWizard({
       {step === 2 && (
         <div className="space-y-4">
           <div className="grid grid-cols-1 gap-3 sm:grid-cols-3">
-            <Field label="赛制" hint="一场赛事只能选择一种赛制">
-              <Select value={form.format} onChange={(e) => patch({ format: e.target.value as 'icpc' | 'ioi' })}>
-                <option value="icpc">ICPC（通过题数 + 罚时）</option>
-                <option value="ioi">IOI（子任务得分求和）</option>
+            <Field label="比赛规则" hint="ACM：通过题数优先，首次通过时间与此前错误提交计入罚时；无限提交：错误不罚时，按通过题数排名。">
+              <Select value={form.format} onChange={(e) => patch({ format: e.target.value as WizardForm['format'] })}>
+                <option value="icpc">ACM 扣分制</option>
+                <option value="unlimited">无限提交制</option>
+                {contest?.format === 'ioi' && <option value="ioi">IOI（历史赛事）</option>}
               </Select>
             </Field>
             {form.format === 'icpc' ? (
-              <Field label="罚时（分钟 / 次错误提交）">
+              <Field label="罚时（分钟 / 次错误提交）" error={errors.scoring}>
                 <Input type="number" min={0} value={form.penaltyMinutes} onChange={(e) => patch({ penaltyMinutes: Number(e.target.value) })} />
               </Field>
-            ) : (
+            ) : form.format === 'ioi' ? (
               <Field label="每题总分" error={errors.scoring}>
                 <Input type="number" min={1} value={form.problemPoints} onChange={(e) => patch({ problemPoints: Number(e.target.value) })} />
               </Field>
-            )}
+            ) : <div className="self-end text-[11px] leading-5 text-muted">可反复提交，错误提交不扣分；同题数并列。</div>}
           </div>
 
           <div>
@@ -445,7 +447,7 @@ export function ContestWizard({
           <div className="grid grid-cols-2 gap-2 sm:grid-cols-3">
             {[
               { l: '赛事名称', v: form.title || '未命名' },
-              { l: '赛制', v: form.format === 'ioi' ? 'IOI' : 'ICPC' },
+              { l: '赛制', v: contestFormatLabel[form.format] },
               { l: '比赛时间', v: form.startAt ? new Date(form.startAt).toLocaleString('zh-CN') : '—' },
               { l: '报名窗口', v: `${form.registerBy ? new Date(form.registerBy).toLocaleString('zh-CN') : '—'} 截止` },
               { l: '报名方式', v: [form.allowIndividual ? '个人' : null, form.allowTeam ? `队伍 ${form.teamMin}–${form.teamMax} 人` : null].filter(Boolean).join(' / ') },

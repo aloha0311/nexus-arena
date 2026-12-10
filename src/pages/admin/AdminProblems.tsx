@@ -564,7 +564,7 @@ function ProblemEditor({
                   {categories.map((c) => <option key={c} value={c}>{c}</option>)}
                 </Select>
               </Field>
-              <Field label="难度">
+              <Field label="难度" hint="当前由教师设定；后续接入真实提交数据后再评估动态调整">
                 <Select value={form.difficulty} onChange={(e) => patch({ difficulty: e.target.value as Difficulty })}>
                   <option value="Easy">简单</option>
                   <option value="Medium">中等</option>
@@ -579,7 +579,7 @@ function ProblemEditor({
               </Field>
             </div>
             <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
-              <Field label="知识点" hint="用逗号分隔，与学生端展示一致">
+              <Field label="知识点" hint="用逗号分隔，用于题目分类与按方向推荐">
                 <Input value={form.tags} onChange={(e) => patch({ tags: e.target.value })} placeholder="双指针, 单调栈" />
               </Field>
               <Field label="学生端可见" hint="可随时在题目列表中修改">

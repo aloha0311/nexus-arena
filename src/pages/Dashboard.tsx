@@ -1,4 +1,4 @@
-import { useState } from 'react'
+import { useEffect, useState } from 'react'
 import { Link, useNavigate } from 'react-router-dom'
 import { AnimatePresence, motion } from 'framer-motion'
 import {
@@ -31,9 +31,12 @@ import {
 } from '../lib/utils'
 import { currentUserStats, dailyProblem, players, userAbility, weeklyActivity } from '../lib/data'
 import { planById, planProgress } from '../lib/training'
+import { algorithmCategories } from '../lib/algorithms'
+import { onPreferredDirectionChange, readPreferredDirection, recommendByDirection, recommendLatest, savePreferredDirection } from '../lib/recommendations'
 import { Panel, Progress } from '../components/ui/Panel'
 import { Badge, ContestStatusBadge, DifficultyBadge, VerdictBadge } from '../components/ui/Badge'
 import { Button } from '../components/ui/Button'
+import { Select } from '../components/ui/Form'
 import { Countdown, CountdownCells } from '../components/ui/Countdown'
 import { RankSigil } from '../components/ui/RankSigil'
 import { Avatar } from '../components/ui/Avatar'
@@ -71,6 +74,8 @@ function PanelHead({
 
 export function Dashboard() {
   const { user, role, contests, problems, submissions, solved, learningPlanKey, isSolved, isRegistered, registrationOf, registrations, notifications } = useApp()
+  const [preferredDirection, setPreferredDirection] = useState(readPreferredDirection)
+  useEffect(() => onPreferredDirectionChange(() => setPreferredDirection(readPreferredDirection())), [])
   const navigate = useNavigate()
   const tierInfo = tierOf(user.rating)
   const liveContest = contests.find((c) => contestStatusOf(c) === 'live')
@@ -80,10 +85,9 @@ export function Dashboard() {
     .slice(0, 2)
   const endedContests = contests.filter((c) => contestStatusOf(c) === 'ended').slice(0, 2)
   const recentSubmissions = submissions.slice(0, 5)
-  const recommendations = problems
-    .filter((p) => (p.status ?? 'published') === 'published' && !isSolved(p.id) && p.id !== dailyProblem.id)
-    .sort((a, b) => (a.difficulty === 'Medium' ? 0 : a.difficulty === 'Easy' ? 1 : 2) - (b.difficulty === 'Medium' ? 0 : b.difficulty === 'Easy' ? 1 : 2))
-    .slice(0, 4)
+  const directionRecommendations = recommendByDirection(problems, preferredDirection, solved)
+  const recommendations = directionRecommendations.length ? directionRecommendations : recommendLatest(problems, solved)
+  const recommendationTitle = directionRecommendations.length ? `${preferredDirection}方向` : '最新题目'
   const topPlayers = players.slice(0, 5)
   const todayPct = Math.round((currentUserStats.todaySolved / currentUserStats.todayGoal) * 100)
   const graphPlan = planById(learningPlanKey)
@@ -328,12 +332,26 @@ export function Dashboard() {
 
           {/* recommendations */}
           <Panel className="overflow-hidden">
-            <div className="flex items-center justify-between border-b border-line px-4 py-3">
+            <div className="flex flex-wrap items-center justify-between gap-2 border-b border-line px-4 py-3">
               <div>
                 <div className="mono-label">RECOMMENDED / FOR YOU</div>
-                <div className="mt-1 text-[13px] font-semibold text-ink">为你推荐</div>
+                <div className="mt-1 text-[13px] font-semibold text-ink">为你推荐 · {recommendationTitle}</div>
               </div>
-              <Link to="/problems" className="flex items-center gap-1 text-[10px] text-faint transition hover:text-ink">题库中心 <ArrowRight className="h-3 w-3" /></Link>
+              <div className="flex items-center gap-2">
+                <Select
+                  value={preferredDirection}
+                  onChange={(event) => {
+                    setPreferredDirection(event.target.value)
+                    savePreferredDirection(event.target.value)
+                  }}
+                  className="h-8 w-[130px] text-[10.5px]"
+                  aria-label="推荐练习方向"
+                >
+                  <option value="">最新题目</option>
+                  {algorithmCategories.map((item) => <option key={item.name} value={item.name}>{item.name}</option>)}
+                </Select>
+                <Link to="/problems" className="flex items-center gap-1 text-[10px] text-faint transition hover:text-ink">更多 <ArrowRight className="h-3 w-3" /></Link>
+              </div>
             </div>
             <div className="divide-y divide-line">
               {recommendations.map((problem) => (

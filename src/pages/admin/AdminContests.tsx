@@ -27,12 +27,11 @@ import { KindSwitch, type ContestKind } from '../../components/admin/KindSwitch'
 import {
   adminContestStatusLabel,
   adminContestStatusOf,
+  contestFormatLabel,
   registrationWindowOf,
   type AdminContestStatus,
 } from '../../lib/teacher'
 import { ContestWizard } from './ContestWizard'
-
-const formatLabel = { icpc: 'ICPC', ioi: 'IOI' } as const
 
 export function AdminContests() {
   const { adminRegistrations, can, deleteContestDraft, saveContest, visibleContestsFor, teacher, contests } = useApp()
@@ -96,7 +95,7 @@ export function AdminContests() {
         return [
           c.title,
           c.code,
-          c.type === 'ctf' ? 'CTF' : formatLabel[c.format ?? 'icpc'],
+          c.type === 'ctf' ? 'CTF' : contestFormatLabel[c.format ?? 'icpc'],
           adminContestStatusLabel[adminContestStatusOf(c)],
           `${fmtDate(c.startAt)} ${fmtTime(c.startAt)}`,
           c.participantCount,
@@ -195,7 +194,7 @@ export function AdminContests() {
                             </div>
                           )}
                         </div>
-                        <span className="text-[10.5px] text-muted">{formatLabel[c.format ?? 'icpc']}</span>
+                        <span className="text-[10.5px] text-muted">{contestFormatLabel[c.format ?? 'icpc']}</span>
                         <div>
                           <Badge
                             tone={status === 'live' ? 'green' : status === 'paused' ? 'amber' : status === 'upcoming' ? 'brand' : 'neutral'}

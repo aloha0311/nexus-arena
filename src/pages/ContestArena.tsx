@@ -6,6 +6,7 @@ import {
   CheckCircle2,
   Circle,
   Clock3,
+  Copy,
   Lock,
   Megaphone,
   ShieldOff,
@@ -15,8 +16,9 @@ import {
 } from 'lucide-react'
 import { useApp } from '../lib/store'
 import { buildContestBoard } from '../lib/score'
+import { contestFormatLabel } from '../lib/teacher'
 import { starterCode } from '../lib/code'
-import type { Lang } from '../lib/types'
+import type { Lang, Submission } from '../lib/types'
 import { cn, contestStatusOf, fmtDateTime, fmtNum, fmtTime, langMeta, relTime, verdictMeta } from '../lib/utils'
 import { useNow } from '../components/ui/Countdown'
 import { Badge, ContestStatusBadge, DifficultyBadge, VerdictBadge } from '../components/ui/Badge'
@@ -74,7 +76,7 @@ export function ContestArena() {
     [contestSubs],
   )
   const board = useMemo(
-    () => (contest ? buildContestBoard(contest.id, submissions, user) : []),
+    () => (contest ? buildContestBoard(contest, submissions, user) : []),
     [contest, submissions, user],
   )
   const myRow = board.find((r) => r.isMe)
@@ -82,6 +84,27 @@ export function ContestArena() {
   const totalParticipants = contest?.type === 'team'
     ? Math.round((contest.participantCount ?? 386) / (contest.teamSize ?? 3))
     : contest?.participantCount ?? 0
+
+  const copySubmission = async (submission: Submission, codeOnly: boolean) => {
+    const text = codeOnly
+      ? submission.code
+      : [
+          `题目：${submission.problemTitle} (#${submission.problemId})`,
+          `评测结果：${verdictMeta[submission.status].label}`,
+          `语言：${langMeta[submission.lang].label}`,
+          `提交时间：${new Date(submission.timestamp).toLocaleString('zh-CN')}`,
+          submission.runtimeMs !== undefined ? `运行时间：${submission.runtimeMs} ms` : null,
+          submission.memoryMb !== undefined ? `内存占用：${submission.memoryMb} MB` : null,
+          submission.code ? `\n提交代码：\n${submission.code}` : null,
+        ].filter(Boolean).join('\n')
+    if (!text) return
+    try {
+      await navigator.clipboard.writeText(text)
+      toast('success', codeOnly ? '提交代码已复制' : '提交记录已复制')
+    } catch {
+      toast('error', '复制失败', '请检查浏览器的剪贴板权限。')
+    }
+  }
 
   if (!contest) {
     return (
@@ -176,7 +199,6 @@ export function ContestArena() {
               {(registration?.status === 'rejected' || registration?.status === 'withdrawn') && <Button variant="primary" onClick={() => navigate(`/contests/${contest.id}?register=1`)}>修改后重报</Button>}
               {registration?.status === 'approved' && status === 'upcoming' && <Button variant="success" disabled>报名已通过 · 等待开赛</Button>}
             </div>
-            <p className="mt-4 text-[9px] text-faint">演示环境：报名与评测仅在当前会话生效。</p>
           </div>
         </Panel>
         <ToastHost />
@@ -209,7 +231,7 @@ export function ContestArena() {
             <span className="truncate text-[12px] font-medium text-ink sm:text-[13px]">{contest.title}</span>
             <DifficultyBadge difficulty={contest.difficulty} />
           </div>
-          <div className="mono-label mt-0.5 hidden lg:block">{contest.code} · {contestProblems.length} PROBLEMS · ICPC</div>
+          <div className="mono-label mt-0.5 hidden lg:block">{contest.code} · {contestProblems.length} PROBLEMS · {contestFormatLabel[contest.format ?? 'icpc']}</div>
         </div>
 
         <div className="ml-auto flex items-center gap-1.5 sm:gap-2">
@@ -316,7 +338,6 @@ export function ContestArena() {
                   </div>
                   <div className="mt-1.5 flex items-center gap-2 pl-8">
                     <DifficultyBadge difficulty={p.difficulty} />
-                    <span className="font-mono text-[8.5px] text-faint">{100 + i * 100} pts</span>
                     <span className="font-mono text-[8.5px] text-faint">{p.acceptance}%</span>
                   </div>
                 </button>
@@ -395,18 +416,18 @@ export function ContestArena() {
             </div>
             <div className="text-right">
               <div className="font-mono text-[12px] text-amber">{myRow?.solved ?? 0} 题</div>
-              <div className="text-[9px] text-faint">罚时 {myRow?.penalty ?? 0} 分钟</div>
+              <div className="text-[9px] text-faint">{contest.format === 'unlimited' ? '错误提交不罚时' : `罚时 ${myRow?.penalty ?? 0} 分钟`}</div>
             </div>
           </div>
-          <div className="mt-3 grid grid-cols-[40px_minmax(0,1fr)_50px_60px] gap-2 border-b border-line px-2 py-2">
+          <div className={cn('mt-3 grid gap-2 border-b border-line px-2 py-2', contest.format === 'unlimited' ? 'grid-cols-[40px_minmax(0,1fr)_50px]' : 'grid-cols-[40px_minmax(0,1fr)_50px_60px]')}>
             <span className="table-head">#</span>
             <span className="table-head">选手</span>
             <span className="table-head">题数</span>
-            <span className="table-head text-right">罚时</span>
+            {contest.format !== 'unlimited' && <span className="table-head text-right">罚时</span>}
           </div>
           <div className="divide-y divide-line">
             {(isPublic ? board : board.filter((row) => row.isMe)).slice(0, 14).map((row) => (
-              <div key={row.handle} className={cn('grid grid-cols-[40px_minmax(0,1fr)_50px_60px] items-center gap-2 px-2 py-2.5', row.isMe && 'rounded-lg bg-brand/[0.07]')}>
+              <div key={row.handle} className={cn('grid items-center gap-2 px-2 py-2.5', contest.format === 'unlimited' ? 'grid-cols-[40px_minmax(0,1fr)_50px]' : 'grid-cols-[40px_minmax(0,1fr)_50px_60px]', row.isMe && 'rounded-lg bg-brand/[0.07]')}>
                 <span className={cn('font-display text-[12px] font-semibold', row.rank === 1 ? 'text-amber' : row.rank <= 3 ? 'text-[#D8956B]' : 'text-faint')}>{String(row.rank).padStart(2, '0')}</span>
                 <div className="flex min-w-0 items-center gap-2">
                   <Avatar name={row.name} hue={row.hue} size="xs" />
@@ -416,14 +437,13 @@ export function ContestArena() {
                   </div>
                 </div>
                 <span className="font-mono text-[11px] text-green">{row.solved}</span>
-                <span className="text-right font-mono text-[10px] text-faint">{row.penalty}</span>
+                {contest.format !== 'unlimited' && <span className="text-right font-mono text-[10px] text-faint">{row.penalty}</span>}
               </div>
             ))}
           </div>
           <p className="mt-3 text-[9px] leading-4 text-faint">
-            {isPublic
-              ? '榜单为模拟数据，随你的 AC 提交与错误提交动态调整名次，不构成真实比赛结果。'
-              : '非公开赛：仅展示你的排名，其他选手的榜单与提交在赛后统一公开。'}
+            {contest.format === 'unlimited' ? '榜单按通过题数排序；错误提交不扣分，同题数并列。' : '榜单按通过题数、罚时排序；仅通过前的错误提交计入该题罚时，同题数同罚时并列。'}
+            {!isPublic && ' 非公开赛：仅展示你的排名，其他选手的榜单与提交在赛后统一公开。'}
           </p>
         </div>
       </Drawer>
@@ -470,26 +490,36 @@ export function ContestArena() {
             </div>
           ) : (
             <div className="overflow-hidden rounded-xl border border-line">
-              <div className="grid grid-cols-[minmax(0,1fr)_80px_60px_70px_70px] gap-2 border-b border-line bg-ghost px-3 py-2">
-                {['题目', '结果', '语言', '耗时', '时间'].map((h) => <span key={h} className="table-head">{h}</span>)}
+              <div className="grid grid-cols-[minmax(0,1fr)_75px_55px] gap-2 border-b border-line bg-ghost px-3 py-2 sm:grid-cols-[minmax(0,1fr)_80px_60px_70px_70px]">
+                {['题目', '结果', '语言', '耗时', '时间'].map((h, index) => <span key={h} className={cn('table-head', index > 2 && 'hidden sm:block')}>{h}</span>)}
               </div>
               <div className="divide-y divide-line">
                 {contestSubs.map((s) => (
-                  <div key={s.id} className="grid grid-cols-[minmax(0,1fr)_80px_60px_70px_70px] items-center gap-2 px-3 py-2.5">
-                    <div className="min-w-0">
-                      <div className="truncate text-[11px] text-ink">{s.problemTitle}</div>
-                      <div className="font-mono text-[8px] text-faint">#{s.problemId}</div>
+                  <div key={s.id} className="px-3 py-2.5">
+                    <div className="grid grid-cols-[minmax(0,1fr)_75px_55px] items-center gap-2 sm:grid-cols-[minmax(0,1fr)_80px_60px_70px_70px]">
+                      <div className="min-w-0">
+                        <div className="truncate text-[11px] text-ink">{s.problemTitle}</div>
+                        <div className="font-mono text-[8px] text-faint">#{s.problemId} · {relTime(s.timestamp)}</div>
+                      </div>
+                      <VerdictBadge status={s.status} />
+                      <span className="font-mono text-[9px] text-muted">{langMeta[s.lang].label.split(' ')[0]}</span>
+                      <span className="hidden font-mono text-[9px] text-faint sm:block">{s.runtimeMs ? `${s.runtimeMs}ms` : '—'}</span>
+                      <span className="hidden font-mono text-[8.5px] text-faint sm:block">{relTime(s.timestamp)}</span>
                     </div>
-                    <VerdictBadge status={s.status} />
-                    <span className="font-mono text-[9px] text-muted">{langMeta[s.lang].label.split(' ')[0]}</span>
-                    <span className="font-mono text-[9px] text-faint">{s.runtimeMs ? `${s.runtimeMs}ms` : '—'}</span>
-                    <span className="font-mono text-[8.5px] text-faint">{relTime(s.timestamp)}</span>
+                    <div className="mt-2 flex items-center gap-3 text-[10px]">
+                      <button type="button" onClick={() => copySubmission(s, false)} className="inline-flex items-center gap-1 text-brand-300 transition hover:text-ink" title="复制评测结果和已保存的代码">
+                        <Copy className="h-3 w-3" /> 复制记录
+                      </button>
+                      <button type="button" onClick={() => copySubmission(s, true)} disabled={!s.code} className="inline-flex items-center gap-1 text-muted transition hover:text-ink disabled:cursor-not-allowed disabled:opacity-40" title={s.code ? '只复制这次提交的代码' : '这条旧记录没有保存代码'}>
+                        <Copy className="h-3 w-3" /> 复制代码
+                      </button>
+                      {!s.code && <span className="text-faint">代码未保存</span>}
+                    </div>
                   </div>
                 ))}
               </div>
             </div>
           )}
-          <p className="mt-3 text-[9px] leading-4 text-faint">比赛中提交记录实时同步到赛事榜单；演示环境的评测结果为模拟生成。</p>
         </div>
       </Drawer>
 

@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useState } from 'react'
-import { useNavigate, useSearchParams } from 'react-router-dom'
+import { Link, useNavigate, useSearchParams } from 'react-router-dom'
 import {
   ArrowRight,
   Bookmark,
@@ -12,6 +12,8 @@ import {
   Eye,
   EyeOff,
   Flame,
+  Compass,
+  Clock3,
   Search,
   Shuffle,
   Star,
@@ -19,8 +21,9 @@ import {
 import { useApp } from '../lib/store'
 import { dailyProblem } from '../lib/data'
 import { algorithmCategories, categoryByName, coreAlgorithmOf } from '../lib/algorithms'
+import { onPreferredDirectionChange, readPreferredDirection, recommendByDirection, recommendLatest, savePreferredDirection } from '../lib/recommendations'
 import type { Difficulty } from '../lib/types'
-import { cn, fmtNum } from '../lib/utils'
+import { cn, fmtNum, relTime } from '../lib/utils'
 import { PageHeader, Panel, EmptyState } from '../components/ui/Panel'
 import { Badge, DifficultyBadge } from '../components/ui/Badge'
 import { Button } from '../components/ui/Button'
@@ -43,7 +46,8 @@ export function Problems() {
     const value = new URLSearchParams(window.location.search).get('status')
     return value === 'solved' || value === 'unsolved' || value === 'favorite' ? value : 'all'
   })
-  const [sort, setSort] = useState<'default' | 'acceptance' | 'id'>('default')
+  const [sort, setSort] = useState<'default' | 'acceptance' | 'newest'>('default')
+  const [preferredDirection, setPreferredDirection] = useState(readPreferredDirection)
   const [page, setPage] = useState(1)
   const [hideTags, setHideTags] = useState(() => {
     try {
@@ -62,6 +66,8 @@ export function Problems() {
     }
   }, [hideTags])
 
+  useEffect(() => onPreferredDirectionChange(() => setPreferredDirection(readPreferredDirection())), [])
+
   const categoryCounts = useMemo(() => {
     const map: Record<string, number> = {}
     algorithmCategories.forEach((c) => (map[c.name] = problems.filter((p) => p.category === c.name).length))
@@ -78,6 +84,15 @@ export function Problems() {
     [problems],
   )
 
+  const directionRecommendations = useMemo(
+    () => recommendByDirection(problems, preferredDirection, solved),
+    [problems, preferredDirection, solved],
+  )
+  const latestRecommendations = useMemo(
+    () => recommendLatest(problems, solved),
+    [problems, solved],
+  )
+
   const filtered = useMemo(() => {
     const q = query.trim().toLowerCase()
     const list = problems.filter((p) => {
@@ -90,6 +105,7 @@ export function Problems() {
       return true
     })
     if (sort === 'acceptance') return list.sort((a, b) => b.acceptance - a.acceptance)
+    if (sort === 'newest') return list.sort((a, b) => (b.updatedAt ?? 0) - (a.updatedAt ?? 0) || b.id - a.id)
     return list.sort((a, b) => a.id - b.id)
   }, [problems, difficulty, category, status, query, sort, isSolved, isFavorite])
 
@@ -177,6 +193,58 @@ export function Problems() {
         </Button>
       </Panel>
 
+      <section className="mb-4 grid gap-3 lg:grid-cols-2" aria-label="题目推荐">
+        <Panel className="min-w-0 overflow-hidden">
+          <div className="flex flex-wrap items-center justify-between gap-2 border-b border-line px-4 py-3">
+            <div className="flex items-center gap-2 text-[12px] font-semibold text-ink">
+              <Compass className="h-4 w-4 text-brand-300" /> 方向推荐
+            </div>
+            <Select
+              value={preferredDirection}
+              onChange={(event) => {
+                const next = event.target.value
+                setPreferredDirection(next)
+                savePreferredDirection(next)
+              }}
+              className="h-8 w-[138px] text-[11px]"
+              aria-label="选择练习方向"
+            >
+              <option value="">选择练习方向</option>
+              {algorithmCategories.map((item) => <option key={item.name} value={item.name}>{item.name}</option>)}
+            </Select>
+          </div>
+          <div className="min-h-[148px] divide-y divide-line">
+            {!preferredDirection ? (
+              <p className="px-4 py-5 text-[11px] leading-5 text-muted">选择想练习的算法方向，查看相关且尚未通过的题目。</p>
+            ) : directionRecommendations.length ? directionRecommendations.map((problem) => (
+              <Link key={problem.id} to={`/problems/${problem.id}?from=problems`} className="flex items-center gap-2 px-4 py-2.5 transition hover:bg-ghost">
+                <span className="min-w-0 flex-1 truncate text-[11.5px] text-ink">#{problem.id} {problem.title}</span>
+                <DifficultyBadge difficulty={problem.difficulty} />
+                <ArrowRight className="h-3.5 w-3.5 text-faint" />
+              </Link>
+            )) : (
+              <p className="px-4 py-5 text-[11px] leading-5 text-muted">这个方向的公开题目都已通过，试试其他方向。</p>
+            )}
+          </div>
+          <p className="border-t border-line px-4 py-2 text-[10px] leading-4 text-faint">分类匹配优先于标签匹配；再按简单到困难、通过率降序、最近更新排序。</p>
+        </Panel>
+        <Panel className="min-w-0 overflow-hidden" id="latest">
+          <div className="flex items-center gap-2 border-b border-line px-4 py-3 text-[12px] font-semibold text-ink">
+            <Clock3 className="h-4 w-4 text-cyan" /> 最新题目
+          </div>
+          <div className="min-h-[148px] divide-y divide-line">
+            {latestRecommendations.length ? latestRecommendations.map((problem) => (
+              <Link key={problem.id} to={`/problems/${problem.id}?from=problems`} className="flex items-center gap-2 px-4 py-2.5 transition hover:bg-ghost">
+                <span className="min-w-0 flex-1 truncate text-[11.5px] text-ink">#{problem.id} {problem.title}</span>
+                <span className="shrink-0 text-[10px] text-faint">{problem.updatedAt ? relTime(problem.updatedAt) : ''}</span>
+                <ArrowRight className="h-3.5 w-3.5 text-faint" />
+              </Link>
+            )) : <p className="px-4 py-5 text-[11px] text-muted">暂无新的未通过题目。</p>}
+          </div>
+          <p className="border-t border-line px-4 py-2 text-[10px] leading-4 text-faint">按最近发布或更新时间倒序；同一时间按题号倒序。</p>
+        </Panel>
+      </section>
+
       <div className="mb-3 flex flex-col gap-2.5 2xl:flex-row 2xl:items-center 2xl:justify-between">
         <Tabs
           tabs={[
@@ -205,10 +273,10 @@ export function Problems() {
             <option value="unsolved">未通过</option>
             <option value="favorite">已收藏</option>
           </Select>
-          <Select value={sort} onChange={(e) => setSort(e.target.value as typeof sort)} className="h-9 w-[98px] text-[11.5px]" aria-label="排序">
+          <Select value={sort} onChange={(e) => setSort(e.target.value as typeof sort)} className="h-9 w-[112px] text-[11.5px]" aria-label="排序">
             <option value="default">题号升序</option>
-            <option value="id">题号</option>
-            <option value="acceptance">通过率</option>
+            <option value="newest">最近更新</option>
+            <option value="acceptance">通过率降序</option>
           </Select>
           <button
             onClick={() => setHideTags((v) => !v)}

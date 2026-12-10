@@ -3,6 +3,7 @@ import { Check, Copy, Clock3, HardDrive, MessagesSquare, BookOpen, Star } from '
 import type { Problem } from '../../lib/types'
 import { cn, fmtNum, difficultyMeta } from '../../lib/utils'
 import { useApp } from '../../lib/store'
+import { formatProblemForCopy } from '../../lib/problemCopy'
 import { Badge, DifficultyBadge } from '../ui/Badge'
 import { Button } from '../ui/Button'
 
@@ -40,13 +41,26 @@ export function ProblemStatement({
   onOpenEditorial?: () => void
   onOpenSolutions?: () => void
 }) {
-  const { isFavorite, toggleFavorite } = useApp()
+  const { isFavorite, toggleFavorite, toast } = useApp()
   const fav = isFavorite(problem.id)
   const [revealed, setRevealed] = useState(0)
+  const [problemCopied, setProblemCopied] = useState(false)
 
   useEffect(() => {
     setRevealed(0)
+    setProblemCopied(false)
   }, [problem.id])
+
+  const copyProblem = async () => {
+    try {
+      await navigator.clipboard.writeText(formatProblemForCopy(problem))
+      setProblemCopied(true)
+      window.setTimeout(() => setProblemCopied(false), 1600)
+      toast('success', '题目已复制', '可直接粘贴到 AI 工具中分析。')
+    } catch {
+      toast('error', '复制失败', '请检查浏览器的剪贴板权限。')
+    }
+  }
 
   return (
     <div className="p-5 sm:p-6">
@@ -63,15 +77,27 @@ export function ProblemStatement({
               <h1 className="mt-2 text-[21px] font-semibold leading-snug tracking-[-0.01em] text-ink">{problem.title}</h1>
               <div className="mt-0.5 font-mono text-[10px] tracking-wide text-faint">{problem.titleEn}</div>
             </div>
-            {!contestMode && (
+            <div className="flex shrink-0 items-center gap-2">
               <button
-                onClick={() => toggleFavorite(problem.id)}
-                className={cn('shrink-0 rounded-lg border p-2 transition', fav ? 'border-amber/25 bg-amber/10 text-amber' : 'border-line-strong text-faint hover:text-amber')}
-                aria-label={fav ? '取消收藏' : '收藏题目'}
+                type="button"
+                onClick={copyProblem}
+                className="flex h-9 items-center gap-1.5 rounded-lg border border-line-strong px-2.5 text-[11px] text-muted transition hover:border-brand/40 hover:bg-ghost hover:text-ink"
+                aria-label="复制完整题目"
+                title="复制完整题目，可直接粘贴到 AI 工具中分析"
               >
-                <Star className={cn('h-4 w-4', fav && 'fill-amber')} />
+                {problemCopied ? <Check className="h-3.5 w-3.5 text-green" /> : <Copy className="h-3.5 w-3.5" />}
+                <span className="hidden sm:inline">{problemCopied ? '已复制' : '复制题目'}</span>
               </button>
-            )}
+              {!contestMode && (
+                <button
+                  onClick={() => toggleFavorite(problem.id)}
+                  className={cn('shrink-0 rounded-lg border p-2 transition', fav ? 'border-amber/25 bg-amber/10 text-amber' : 'border-line-strong text-faint hover:text-amber')}
+                  aria-label={fav ? '取消收藏' : '收藏题目'}
+                >
+                  <Star className={cn('h-4 w-4', fav && 'fill-amber')} />
+                </button>
+              )}
+            </div>
           </div>
 
           <div className="mt-3 flex flex-wrap items-center gap-x-5 gap-y-2 text-[10.5px] text-faint">
@@ -171,16 +197,15 @@ export function ProblemStatement({
         {!contestMode ? (
           <>
             <Button variant="ghost" size="sm" onClick={onOpenSolutions}>
-              <MessagesSquare className="h-3.5 w-3.5" /> 讨论 <span className="font-mono text-[9px] text-faint">128</span>
+              <MessagesSquare className="h-3.5 w-3.5" /> 题目论坛
             </Button>
             <Button variant="ghost" size="sm" onClick={onOpenEditorial}>
-              <BookOpen className="h-3.5 w-3.5" /> 题解 <span className="font-mono text-[9px] text-faint">24</span>
+              <BookOpen className="h-3.5 w-3.5" /> 官方题解
             </Button>
           </>
         ) : (
           <span className="font-mono text-[9px] uppercase tracking-[0.14em] text-faint">CONTEST MODE · 题解与讨论在赛后开放</span>
         )}
-        <span className="ml-auto font-mono text-[9px] text-faint">SIMULATED JUDGE · 非真实评测</span>
       </div>
     </div>
   )
